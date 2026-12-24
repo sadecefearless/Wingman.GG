@@ -4,16 +4,59 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  ArrowRight,
-  Mail,
-  ShieldCheck,
-  Sparkles
+  Mail
 } from 'lucide-react';
 import {
   getSavedGoogleEmail,
-  loginWithGoogleEmail
+  loginWithGoogleEmail,
+  fetchGoogleAuthClientId,
+  loginWithGoogleOAuth
 } from '../services/licenseService';
 import { resolveCheckoutUrl } from '../config';
+
+function GoogleLogoSvg() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5 flex-shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+      />
+    </svg>
+  );
+}
+
+function loadGoogleGsiScript() {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined') return reject(new Error('No window'));
+    if (window.google?.accounts?.oauth2) return resolve(window.google);
+    const existing = document.querySelector('script[data-gsi="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.google));
+      existing.addEventListener('error', reject);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.dataset.gsi = '1';
+    script.onload = () => resolve(window.google);
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
 
 export default function LicenseGate({
   onActivate,
@@ -27,9 +70,15 @@ export default function LicenseGate({
   const [googleEmail, setGoogleEmail] = useState(() => getSavedGoogleEmail());
   const [status, setStatus] = useState({ type: null, message: '' });
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleOAuthLoading, setIsGoogleOAuthLoading] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState('');
+  const emailInputRef = React.useRef(null);
 
   useEffect(() => {
     setGoogleEmail(getSavedGoogleEmail());
+    fetchGoogleAuthClientId().then((id) => {
+      if (id) setGoogleClientId(id);
+    });
   }, []);
 
   const paidPlans = isEn
@@ -39,7 +88,7 @@ export default function LicenseGate({
           name: 'Monthly VIP',
           price: '$4.99',
           period: '/mo',
-          highlight: 'Ad-Free • Alt+B Overlay • Standard AI Match Review',
+          highlight: 'Ad-Free • Alt+B Overlay • Standard AI Review',
           popular: false
         },
         {
@@ -48,7 +97,7 @@ export default function LicenseGate({
           price: '$24.99',
           period: '/yr',
           save: 'Save 58%',
-          highlight: 'Deep Voice AI Coach • Unlimited 1v1 Wheel • Gold Crown • Priority Support',
+          highlight: 'Voice AI Coach • Unlimited 1v1 Wheel • Crown',
           popular: true
         }
       ]
@@ -58,7 +107,7 @@ export default function LicenseGate({
           name: 'Aylık VIP',
           price: '₺70',
           period: '/ay',
-          highlight: 'Reklamsız • Alt+B Overlay • Standart AI Analiz & Lineup',
+          highlight: 'Reklamsız • Alt+B Overlay • Standart AI Analiz',
           popular: false
         },
         {
@@ -67,20 +116,89 @@ export default function LicenseGate({
           price: '₺290',
           period: '/yıl',
           save: '%65 Tasarruf',
-          highlight: 'Sesli Derin AI Koç • Sınırsız 1v1 Çarkı • Altın Taç • VIP+ Discord',
+          highlight: 'Sesli AI Koç • Sınırsız 1v1 Çarkı • Altın Taç',
           popular: true
         }
       ];
 
-  const handleGoogleSignIn = async (e) => {
+  const handleContinueWithGoogle = async () => {
+    setStatus({ type: null, message: '' });
+    setIsGoogleOAuthLoading(true);
+    try {
+      const clientId = googleClientId || (await fetchGoogleAuthClientId());
+      if (!clientId) {
+        setStatus({
+          type: 'info',
+          message: isEn
+            ? 'Direct Google popup requires GOOGLE_CLIENT_ID on server. For now, enter your Gmail below and click "Log in with email".'
+            : 'Tek tık Google penceresi için Vercel env içine GOOGLE_CLIENT_ID eklenmeli — şimdilik aşağıya Gmail adresini yazıp "E-posta ile Giriş Yap" butonuna basabilirsin.'
+        });
+        emailInputRef.current?.focus();
+        setIsGoogleOAuthLoading(false);
+        return;
+      }
+
+      const googleObj = await loadGoogleGsiScript();
+      const tokenClient = googleObj?.accounts?.oauth2?.initTokenClient({
+        client_id: clientId,
+        scope: 'openid email profile',
+        callback: async (tokenResponse) => {
+          if (!tokenResponse?.access_token) {
+            setIsGoogleOAuthLoading(false);
+            setStatus({
+              type: 'error',
+              message: isEn ? 'Google sign-in was canceled.' : 'Google girişi iptal edildi.'
+            });
+            return;
+          }
+          const res = await loginWithGoogleOAuth({ accessToken: tokenResponse.access_token });
+          setIsGoogleOAuthLoading(false);
+          if (res.ok && res.license) {
+            setGoogleEmail(res.license.googleEmail || '');
+            setStatus({
+              type: 'success',
+              message: res.license.isPro
+                ? (isEn ? `Signed in! ${res.license.tier} active.` : `Hoş geldin! ${res.license.tier} (${res.license.googleEmail}) aktif!`)
+                : (isEn ? `Signed in as ${res.license.googleEmail}` : `${res.license.googleEmail} ile giriş yapıldı!`)
+            });
+            setTimeout(() => {
+              onActivate?.(res.license);
+              if (!res.license.isPro) onSkipToFree?.(res.license);
+            }, 450);
+          } else {
+            setStatus({
+              type: 'error',
+              message: res.error || (isEn ? 'Google sign-in failed.' : 'Google hesabı doğrulanamadı.')
+            });
+          }
+        }
+      });
+
+      if (!tokenClient) {
+        throw new Error('Google OAuth client failed to initialize.');
+      }
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch {
+      setIsGoogleOAuthLoading(false);
+      setStatus({
+        type: 'info',
+        message: isEn
+          ? 'Could not open Google popup. Please enter your Gmail address below.'
+          : 'Google penceresi açılamadı (reklam engelleyici veya ağ engeli olabilir). Aşağıya e-postanı yazarak hemen giriş yapabilirsin.'
+      });
+      emailInputRef.current?.focus();
+    }
+  };
+
+  const handleEmailSignIn = async (e) => {
     e?.preventDefault?.();
     const clean = googleEmail.trim().toLowerCase();
     if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
       setStatus({
         type: 'error',
         message: isEn
-          ? 'Please enter a valid Google email address to continue (required for Free & VIP).'
-          : 'Ücretsiz veya VIP üyeliği hesabınıza tanımlamak için geçerli Google e-posta adresinizi girin (zorunlu).'
+          ? 'Please enter a valid Google email address to continue.'
+          : 'Devam etmek için geçerli bir Google e-posta adresi girin.'
       });
       return;
     }
@@ -94,12 +212,12 @@ export default function LicenseGate({
           type: 'success',
           message: res.license.isPro
             ? (isEn ? `Welcome! ${res.license.tier} is active on ${clean}.` : `Hoş geldin! ${res.license.tier} (${clean}) hesabında aktif!`)
-            : (isEn ? `Signed in as ${clean} (Free Account).` : `${clean} Google hesabıyla Ücretsiz Üyelik başlatıldı!`)
+            : (isEn ? `Signed in as ${clean} (Free Account).` : `${clean} ile Ücretsiz Üyelik başlatıldı!`)
         });
         setTimeout(() => {
           onActivate?.(res.license);
           if (!res.license.isPro) onSkipToFree?.(res.license);
-        }, 500);
+        }, 450);
       } else {
         setStatus({
           type: 'error',
@@ -115,11 +233,12 @@ export default function LicenseGate({
     const clean = googleEmail.trim().toLowerCase();
     if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
       setStatus({
-        type: 'error',
+        type: 'info',
         message: isEn
-          ? 'First enter your Google email below so your subscription attaches directly to your account.'
-          : 'Önce aşağıdaki kutuya Google hesabını yaz; satın alacağın üyelik kodsuz şekilde direkt o hesaba tanımlansın.'
+          ? 'First click "Continue with Google" or enter your email below so your VIP plan binds to your account.'
+          : 'Önce "Google ile Devam Et" deyin veya e-postanızı girin; üyeliğiniz doğrudan hesabınıza tanımlansın.'
       });
+      emailInputRef.current?.focus();
       return;
     }
     const targetUrl = resolveCheckoutUrl(plan.id, lang, clean);
@@ -127,8 +246,8 @@ export default function LicenseGate({
     setStatus({
       type: 'info',
       message: isEn
-        ? `${plan.name} (${plan.price}) Shopier card checkout opened for ${clean}. Once paid, VIP activates automatically!`
-        : `${plan.name} (${plan.price}) ödeme ekranı ${clean} için açıldı. Ödeme bitince kod girmeden hesabın VIP olacak!`
+        ? `${plan.name} (${plan.price}) checkout opened for ${clean}. VIP unlocks automatically once paid!`
+        : `${plan.name} (${plan.price}) ödeme ekranı ${clean} için açıldı. Ödeme bitince VIP otomatik açılır!`
     });
   };
 
@@ -140,12 +259,12 @@ export default function LicenseGate({
           : 'min-h-screen w-full flex items-center justify-center bg-[#07090e] p-4'
       } overflow-y-auto`}
     >
-      <div className="relative w-full max-w-xl rounded-3xl bg-[#0d121c] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-5 animate-fade-in">
+      <div className="relative w-full max-w-md rounded-3xl bg-[#0b0e14] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-5 animate-fade-in">
         {isModal && onClose && !requireEmail && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition"
+            className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -153,119 +272,123 @@ export default function LicenseGate({
 
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border border-yellow-500/30 text-yellow-400 text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 text-[11px] font-black">
             <Crown className="w-3.5 h-3.5" />
-            <span>{isEn ? 'WINGMAN.GG GOOGLE ACCOUNT' : 'WINGMAN.GG GOOGLE HESABI'}</span>
+            <span>WINGMAN.GG</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-wide font-['Teko']">
-            {isEn
-              ? 'SIGN IN WITH GOOGLE — FREE OR GO VIP'
-              : 'GOOGLE HESABINLA GİRİŞ YAP • ÜCRETSİZ BAŞLA VEYA VIP OL'}
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-['Teko'] uppercase">
+            {isEn ? 'SIGN IN TO WINGMAN.GG' : 'WINGMAN.GG HESABINA GİRİŞ YAP'}
           </h1>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-slate-400 leading-relaxed">
             {isEn
-              ? 'No motherboard locks, no license keys. Your Free or Monthly/Annual VIP lives safely on your Google account across all PCs.'
-              : 'Anakart/cihaz kilidi ve VIP kodu yok! Ücretsiz ya da Aylık/Yıllık üyeliğin doğrudan Google hesabına tanımlanır; istediğin bilgisayardan hesabınla gir.'}
+              ? 'Free & VIP access are linked directly to your Google account (no motherboard lock, no codes).'
+              : 'Ücretsiz başla veya Aylık/Yıllık VIP hesabını aç — anakart kilidi ve lisans kodu yok.'}
           </p>
         </div>
 
-        {/* Google Email Sign-In Form (Required even for Free Tier) */}
-        <form onSubmit={handleGoogleSignIn} className="space-y-3">
-          <div className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/20 flex items-start gap-2.5 text-[11px] text-cyan-200/90 leading-relaxed">
-            <ShieldCheck className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <strong className="text-cyan-300">
-                {isEn ? 'Google Account Required (Free & VIP):' : 'Google E-postası Zorunlu (Ücretsiz & VIP):'}
-              </strong>{' '}
-              {isEn
-                ? 'Enter your Google email to unlock the Free tier or sync your Monthly/Annual subscription automatically.'
-                : 'Ücretsiz hesabı kullanmak veya satın aldığın Aylık/Yıllık VIP üyeliği otomatik açmak için Google e-postanı yaz.'}
-            </div>
-          </div>
-
-          <div className="relative">
-            <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400" />
-            <input
-              type="email"
-              required
-              autoFocus
-              value={googleEmail}
-              onChange={(e) => setGoogleEmail(e.target.value)}
-              placeholder={
-                isEn
-                  ? 'Enter your Google Account (e.g. name@gmail.com)...'
-                  : 'Google Hesabınız (Zorunlu — örn: adiniz@gmail.com)...'
-              }
-              className="w-full bg-black/60 border border-cyan-500/40 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
-            />
-          </div>
-
-          {status.type && (
-            <div
-              className={`p-3 rounded-xl border text-xs flex items-center gap-2.5 ${
-                status.type === 'success'
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                  : status.type === 'info'
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                    : 'bg-red-500/10 border-red-500/30 text-red-400'
-              }`}
-            >
-              {status.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-              ) : (
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              )}
-              <span>{status.message}</span>
-            </div>
-          )}
-
+        {/* Clean Auth Stack Matching Screenshot 2 */}
+        <div className="space-y-3">
+          {/* 1) Continue with Google Pill Button */}
           <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            type="button"
+            onClick={handleContinueWithGoogle}
+            disabled={isGoogleOAuthLoading}
+            className="w-full h-12 rounded-full bg-[#12161f] hover:bg-[#19202e] border border-white/20 hover:border-white/40 text-white font-bold text-sm flex items-center justify-center gap-3 transition shadow-md cursor-pointer disabled:opacity-60"
           >
-            {isLoading ? (
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            {isGoogleOAuthLoading ? (
+              <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              <Sparkles className="w-4 h-4" />
+              <GoogleLogoSvg />
             )}
-            <span>
-              {isEn ? 'Sign In With Google (Start Free / Restore VIP)' : 'Google Hesabımla Giriş Yap (Ücretsiz Başla / VIP Aç)'}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Continue with Google' : 'Google ile Devam Et'}</span>
           </button>
-        </form>
 
-        {/* Only 2 Paid Tiers: Monthly & Annual */}
-        <div className="pt-2 border-t border-white/10 space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
-            {isEn ? 'Or Upgrade Directly to VIP (No License Keys Needed)' : 'Veya Doğrudan Google Hesabına VIP Al (Kodsuz Anında Aktivasyon)'}
+          {/* Divider */}
+          <div className="flex items-center gap-3 py-0.5">
+            <div className="flex-1 h-px bg-white/10" />
+            <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+              {isEn ? 'or' : 'veya'}
+            </span>
+            <div className="flex-1 h-px bg-white/10" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+          {/* 2) Log in with Email Form + Cyan Pill Button */}
+          <form onSubmit={handleEmailSignIn} className="space-y-2.5">
+            <div className="relative">
+              <Mail className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={emailInputRef}
+                type="email"
+                required
+                value={googleEmail}
+                onChange={(e) => setGoogleEmail(e.target.value)}
+                placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
+                className="w-full h-11 bg-black/60 border border-white/15 rounded-full pl-11 pr-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00d4e6] transition"
+              />
+            </div>
+
+            {status.type && (
+              <div
+                className={`p-3 rounded-2xl border text-xs flex items-center gap-2.5 ${
+                  status.type === 'success'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    : status.type === 'info'
+                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                      : 'bg-red-500/10 border-red-500/30 text-red-400'
+                }`}
+              >
+                {status.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                )}
+                <span>{status.message}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-11 rounded-full bg-[#00d4e6] hover:bg-[#1ce6f7] text-black font-black text-sm transition shadow-[0_0_20px_rgba(0,212,230,0.3)] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              {isLoading && (
+                <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+              )}
+              <span>{isEn ? 'Log in with email' : 'E-posta ile Giriş Yap'}</span>
+            </button>
+          </form>
+        </div>
+
+        {/* Compact Monthly / Annual Direct Upgrade Row */}
+        <div className="pt-3 border-t border-white/10 space-y-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">
+            {isEn ? 'Or Upgrade Directly to VIP' : 'Veya Doğrudan VIP Paket Seç (Kodsuz)'}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
             {paidPlans.map((pl) => (
               <button
                 key={pl.id}
                 type="button"
                 onClick={() => handleQuickPlan(pl)}
-                className={`p-3.5 rounded-2xl border text-left transition cursor-pointer relative ${
+                className={`p-3 rounded-2xl border text-left transition cursor-pointer relative ${
                   pl.popular
-                    ? 'bg-yellow-500/10 border-yellow-500/60 hover:bg-yellow-500/15 shadow-[0_0_20px_rgba(234,179,8,0.18)]'
-                    : 'bg-black/45 border-white/10 hover:border-white/30'
+                    ? 'bg-yellow-500/10 border-yellow-500/50 hover:bg-yellow-500/15'
+                    : 'bg-black/40 border-white/10 hover:border-white/25'
                 }`}
               >
                 {pl.save && (
-                  <span className="absolute -top-2.5 right-3 text-[9px] px-2 py-0.5 rounded-full bg-red-600 text-white font-black">
+                  <span className="absolute -top-2 right-2.5 text-[9px] px-1.5 py-0.5 rounded-full bg-red-600 text-white font-black">
                     {pl.save}
                   </span>
                 )}
                 <div className="flex items-baseline justify-between">
-                  <span className="text-xs font-black text-white">{pl.name}</span>
-                  <span className="text-lg font-black text-amber-400">
+                  <span className="text-[11px] font-black text-white">{pl.name}</span>
+                  <span className="text-sm font-black text-amber-400">
                     {pl.price}
-                    <span className="text-[10px] font-normal text-slate-400">{pl.period}</span>
+                    <span className="text-[9px] font-normal text-slate-400">{pl.period}</span>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1 leading-snug">{pl.highlight}</p>
+                <p className="text-[10px] text-slate-400 mt-1 leading-tight">{pl.highlight}</p>
               </button>
             ))}
           </div>

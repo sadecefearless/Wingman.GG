@@ -15,7 +15,8 @@ function renderHealthHtml({ service, version, host, timestamp, checks }) {
     { key: 'riotLolApi', label: 'League of Legends API (Riot)', desc: 'Sihirdar profili ve canlı maç sorguları', ok: checks.riotLolApi, required: true },
     { key: 'geminiAi', label: 'Gemini AI Motoru', desc: 'Sesli AI Koç, Maç Analizi & LoL Matchup', ok: checks.geminiAi, required: true },
     { key: 'licenseSecret', label: 'VIP Lisans İmza (LICENSE_SECRET)', desc: 'BZK-... VIP kod üretme ve doğrulama', ok: checks.licenseSecret, required: true },
-    { key: 'upstashRedis', label: 'Upstash Redis (Kalıcı VIP DB)', desc: 'Cihaz eşleşmelerini kalıcı saklama (Opsiyonel)', ok: checks.upstashRedis, required: false },
+    { key: 'upstashRedis', label: 'Upstash Redis (Kalıcı VIP DB)', desc: 'Google hesabı aboneliklerini kalıcı saklama', ok: checks.upstashRedis, required: false },
+    { key: 'googleOAuth', label: 'Google ile Tek Tık Giriş (OAuth)', desc: 'Google hesap seçici açılması için GOOGLE_CLIENT_ID', ok: checks.googleOAuth, required: false },
     { key: 'shopierDirectCheckout', label: 'Shopier Direkt Kart Ödeme API', desc: 'Tıklayınca mağaza yerine direkt kart ekranı açar (SHOPIER_API_KEY)', ok: checks.shopierDirectCheckout, required: false },
     { key: 'shopierOsb', label: 'Shopier OSB Webhook', desc: 'Sipariş sonrası otomatik e-posta teslimi (SHOPIER_API_SECRET)', ok: checks.shopierOsb, required: false },
     { key: 'paytrLive', label: 'PayTR iFrame Ödeme', desc: 'Kurumsal kart ödeme altyapısı (Şimdilik askıda)', ok: checks.paytrLive, required: false },
@@ -140,6 +141,7 @@ export default async function handler(req, res) {
       geminiAi: Boolean((env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY || '').trim()),
       licenseSecret: Boolean((env.LICENSE_SECRET || '').trim()),
       upstashRedis: Boolean(redisCfg.url && redisCfg.token),
+      googleOAuth: Boolean((env.GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID || '').trim()),
       shopierDirectCheckout: Boolean((env.SHOPIER_API_KEY || '').trim() && (env.SHOPIER_API_SECRET || '').trim()),
       shopierOsb: Boolean((env.SHOPIER_API_SECRET || '').trim()),
       paytrLive: Boolean(

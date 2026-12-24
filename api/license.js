@@ -84,6 +84,29 @@ function normalizeDeviceType(raw) {
   return String(raw || '').toLowerCase() === 'mobile' ? 'mobile' : 'desktop';
 }
 
+function buildAccountResponse({ account, orders = [], email, name = '', avatar = '' }) {
+  const now = Date.now();
+  const isPaidActive = Boolean(
+    account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now
+  );
+  return {
+    ok: true,
+    valid: isPaidActive,
+    isPro: isPaidActive,
+    plan: isPaidActive ? account.plan : 'free',
+    tier: isPaidActive ? account.tierLabel : 'Ücretsiz Üyelik',
+    expiresAt: isPaidActive ? Number(account.expiresAt) : 0,
+    googleEmail: email,
+    name: name || account?.name || '',
+    avatar: avatar || account?.avatar || '',
+    accountType: 'google-account',
+    orders: account?.orders?.length ? account.orders : orders,
+    message: isPaidActive
+      ? `Hoş geldin! ${account.tierLabel} üyeliğin (${email}) aktif.`
+      : `Google hesabın (${email}) ile Ücretsiz Üyelik başlatıldı.`
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -100,7 +123,9 @@ export default async function handler(req, res) {
     days = 30,
     hwid = '',
     deviceType = 'desktop',
-    googleEmail = ''
+    googleEmail = '',
+    accessToken = '',
+    idToken = ''
   } = req.body || {};
 
   const sign = (payload) =>
@@ -140,6 +165,64 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, key: `BZK-${part1}-${part2}-${sig4}`, tier: cleanTier, days: expDays });
   }
 
+  // Public Google OAuth Client ID discovery (safe public client ID)
+  if (action === 'auth-config') {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+    return res.status(200).json({ ok: true, googleClientId });
+  }
+
+  // Real Google OAuth verification (popup sign-in -> verified Gmail email)
+  if (action === 'google-oauth') {
+    let verifiedEmail = '';
+    let profileName = '';
+    let profilePic = '';
+    try {
+      if (accessToken) {
+        const gRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${String(accessToken).trim()}` }
+        });
+        if (gRes.ok) {
+          const info = await gRes.json();
+          if (info?.email && info?.email_verified !== false) {
+            verifiedEmail = normalizeEmail(info.email);
+            profileName = String(info.name || '').trim();
+            profilePic = String(info.picture || '').trim();
+          }
+        }
+      } else if (idToken) {
+        const gRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(String(idToken).trim())}`
+        );
+        if (gRes.ok) {
+          const info = await gRes.json();
+          if (info?.email && info?.email_verified !== 'false') {
+            verifiedEmail = normalizeEmail(info.email);
+            profileName = String(info.name || '').trim();
+            profilePic = String(info.picture || '').trim();
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!verifiedEmail) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Google hesabı doğrulanamadı. Lütfen tekrar deneyin veya e-posta ile giriş yapın.'
+      });
+    }
+
+    const account = await upsertGoogleAccount({
+      email: verifiedEmail,
+      plan: 'free',
+      tierLabel: 'Ücretsiz Hesap',
+      source: 'google-oauth'
+    });
+    const orders = await getVipOrdersForUser({ email: verifiedEmail });
+    return res.status(200).json(
+      buildAccountResponse({ account, orders, email: verifiedEmail, name: profileName, avatar: profilePic })
+    );
+  }
+
   // Google Account Login & Subscription Status (Free + Monthly + Annual, zero HWID/motherboard binding)
   if (action === 'account-login') {
     const cleanEmail = normalizeEmail(googleEmail);
@@ -152,24 +235,7 @@ export default async function handler(req, res) {
     }
     const account = await upsertGoogleAccount({ email: cleanEmail, plan: 'free', tierLabel: 'Ücretsiz Hesap', source: 'login' });
     const orders = await getVipOrdersForUser({ email: cleanEmail });
-    const now = Date.now();
-    const isPaidActive = Boolean(
-      account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now
-    );
-    return res.status(200).json({
-      ok: true,
-      valid: isPaidActive,
-      isPro: isPaidActive,
-      plan: isPaidActive ? account.plan : 'free',
-      tier: isPaidActive ? account.tierLabel : 'Ücretsiz Üyelik',
-      expiresAt: isPaidActive ? Number(account.expiresAt) : 0,
-      googleEmail: cleanEmail,
-      accountType: 'google-account',
-      orders: account?.orders?.length ? account.orders : orders,
-      message: isPaidActive
-        ? `Hoş geldin! ${account.tierLabel} üyeliğin (${cleanEmail}) aktif.`
-        : `Google hesabın (${cleanEmail}) ile Ücretsiz Üyelik başlatıldı.`
-    });
+    return res.status(200).json(buildAccountResponse({ account, orders, email: cleanEmail }));
   }
 
   // Admin-only Direct Google Account Upgrade (zero VIP keys needed)

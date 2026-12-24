@@ -419,6 +419,54 @@ export async function loginWithGoogleEmail(rawEmail = '') {
   return { ok: true, license: freeLic, orders: [] };
 }
 
+export async function fetchGoogleAuthClientId() {
+  if (APP_CONFIG.GOOGLE_CLIENT_ID) return APP_CONFIG.GOOGLE_CLIENT_ID;
+  try {
+    const backendBase = APP_CONFIG.BACKEND_URL || '';
+    const resp = await fetch(`${backendBase}/api/license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'auth-config' })
+    });
+    const data = await resp.json().catch(() => ({}));
+    return String(data?.googleClientId || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export async function loginWithGoogleOAuth({ accessToken = '', idToken = '' }) {
+  try {
+    const backendBase = APP_CONFIG.BACKEND_URL || '';
+    const resp = await fetch(`${backendBase}/api/license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'google-oauth', accessToken, idToken })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data?.ok && data?.googleEmail) {
+      saveGoogleEmail(data.googleEmail);
+      const lic = {
+        valid: true,
+        isPro: Boolean(data.isPro),
+        plan: data.plan || 'free',
+        tier: data.tier || (data.isPro ? 'VIP Üyelik' : 'Ücretsiz Üyelik'),
+        expiresAt: data.expiresAt || 0,
+        expires: data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('tr-TR') : null,
+        googleEmail: data.googleEmail,
+        name: data.name || '',
+        avatar: data.avatar || '',
+        type: 'GOOGLE_ACCOUNT'
+      };
+      saveLicense(lic);
+      return { ok: true, license: lic, orders: data.orders || [], message: data.message };
+    }
+    return { ok: false, error: data?.error || 'Google hesabı doğrulanamadı.' };
+  } catch {
+    return { ok: false, error: 'Sunucuya bağlanılamadı.' };
+  }
+}
+
 export function signOutGoogleAccount() {
   saveGoogleEmail('');
   removeLicense();

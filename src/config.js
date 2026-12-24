@@ -22,6 +22,9 @@ export const APP_CONFIG = {
     (import.meta.env.VITE_DOWNLOAD_URL || '').trim() ||
     'https://lpuq6zaujr3r5ivd.public.blob.vercel-storage.com/WINGMAN.GG%20Setup%201.0.0.exe?download=1',
 
+  // Google OAuth Client ID (opsiyonel - set edildiğinde "Google ile Devam Et" gerçek hesap seçiciyi açar)
+  GOOGLE_CLIENT_ID: (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim(),
+
   // İsteğe bağlı mağaza & ödeme linkleri
   PLAYSTORE_URL: (import.meta.env.VITE_PLAYSTORE_URL || '').trim(),
   APPSTORE_URL: (import.meta.env.VITE_APPSTORE_URL || '').trim(),
