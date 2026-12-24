@@ -538,7 +538,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#07090e] text-slate-100 font-sans">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#090B0E] text-slate-100 font-sans">
       {/* Top BOZKURT.GG Navigation Bar */}
       <HeaderNav
         activeGame={activeGame}
@@ -572,14 +572,14 @@ export default function App() {
 
       {/* Google Account Prompt Strip if not signed in yet */}
       {!license?.googleEmail && (
-        <div className="px-4 py-1.5 bg-gradient-to-r from-cyan-500/15 via-blue-500/10 to-cyan-500/15 border-b border-cyan-500/25 flex flex-wrap items-center justify-center gap-3 text-[11px] text-cyan-200">
+        <div className="px-4 py-1.5 bg-[#101318] border-b border-white/[0.07] flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-300">
           <span>
-            📧 <strong className="text-cyan-300">Google Hesabınızla Giriş Yapın</strong> (Ücretsiz veya Aylık/Yıllık VIP — Anakart kilidi yok)
+            <strong className="text-white">Google Hesabı:</strong> Ücretsiz senkronizasyon ve Aylık/Yıllık abonelik için hesabını bağlayabilirsin.
           </span>
           <button
             type="button"
             onClick={() => setIsUpgradeModalOpen(true)}
-            className="px-2.5 py-0.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-black font-extrabold text-[10px] transition cursor-pointer"
+            className="px-2.5 py-0.5 rounded bg-[#1C212B] hover:bg-[#262C3A] border border-white/10 text-white font-semibold text-[11px] transition cursor-pointer"
           >
             Google ile Giriş Yap
           </button>
@@ -588,22 +588,22 @@ export default function App() {
 
       {/* Automatic Desktop Update Banner (when a newer .exe engine version is published) */}
       {desktopUpdate?.hasUpdate && (
-        <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-emerald-200">
+        <div className="bg-[#151921] border-b border-[#22C55E]/30 px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-slate-200">
           <span>
-            🚀 <strong>WINGMAN.GG v{desktopUpdate.latestVersion}</strong> masaüstü motor güncellemesi hazır!
+            <strong>WINGMAN.GG v{desktopUpdate.latestVersion}</strong> masaüstü güncellemesi hazır.
           </span>
           <button
             type="button"
             disabled={isInstallingUpdate}
             onClick={handleInstallDesktopUpdate}
-            className="px-2.5 py-0.5 rounded-md bg-emerald-400 hover:bg-emerald-300 text-black font-extrabold text-[10px] transition disabled:opacity-50"
+            className="px-2.5 py-0.5 rounded bg-[#22C55E] hover:bg-[#16A34A] text-black font-bold text-[11px] transition disabled:opacity-50"
           >
             {isInstallingUpdate ? 'İndiriliyor...' : 'Güncelle ve Kur'}
           </button>
           <button
             type="button"
             onClick={() => setDesktopUpdate(null)}
-            className="text-[10px] text-emerald-300/70 hover:text-white"
+            className="text-[11px] text-slate-400 hover:text-white"
           >
             Sonra
           </button>
@@ -612,7 +612,7 @@ export default function App() {
 
       {/* Main Content Area */}
       {activeView === 'home' ? (
-        <main className="flex-1 overflow-y-auto pb-24 lg:pb-0 bg-[#07090e]">
+        <main className="flex-1 overflow-y-auto pb-24 lg:pb-0 bg-[#090B0E]">
           <ErrorBoundary>
             <HomeHubView
               onSelectGame={(gameId) => {
@@ -637,7 +637,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'download' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 pb-24 lg:pb-10 bg-gradient-to-b from-[#090d15] via-[#07090e] to-[#04060a]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 pb-24 lg:pb-10 bg-[#090B0E]">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <DownloadView
@@ -648,7 +648,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'premium' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-gradient-to-b from-[#090d15] via-[#07090e] to-[#04060a]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#090B0E]">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <PremiumView
@@ -660,7 +660,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'maps' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-gradient-to-b from-[#090d15] via-[#07090e] to-[#04060a]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#090B0E]">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ValorantMapsView
@@ -674,8 +674,8 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : (
-        <div className="flex flex-1 overflow-hidden">
-          {/* Sidebar (Admin butonu sadece yetkiliye görünür, arkadaşın asla göremez) */}
+        <div className="flex flex-1 overflow-hidden bg-[#090B0E]">
+          {/* Sidebar */}
           <Sidebar
             activeGame={activeGame}
             setActiveGame={handleGameSwitch}
@@ -689,7 +689,7 @@ export default function App() {
           />
 
           {/* Dynamic Content View */}
-          <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 lg:pb-6 bg-gradient-to-br from-[#07090e] via-[#0b0e14] to-[#0d131d]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 pb-24 lg:pb-6 bg-[#090B0E]">
             <div className="max-w-6xl mx-auto">
               <ErrorBoundary>
                 <Suspense fallback={<PageLoader />}>
@@ -877,11 +877,11 @@ export default function App() {
       {/* Ctrl + K Quick Spotlight Player Search Modal */}
       {isCommandOpen && (
         <div
-          className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-start justify-center pt-20 p-4 animate-fade-in"
+          className="fixed inset-0 z-[70] bg-black/80 flex items-start justify-center pt-20 p-4"
           onClick={() => setIsCommandOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl bg-[#0d121c] border border-white/15 shadow-2xl overflow-hidden"
+            className="w-full max-w-lg rounded-lg bg-[#151921] border border-white/10 shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <form

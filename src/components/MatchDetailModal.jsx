@@ -503,31 +503,31 @@ export default function MatchDetailModal({ isOpen, onClose, match, onSelectPlaye
             const fdVal = meStat.fd ?? 0;
             const ddVal = meStat.dd ?? match?.ddDelta ?? 0;
             return (
-              <div className="relative z-10 mx-5 mb-3 p-4 rounded-2xl bg-gradient-to-br from-cyan-500/10 via-[#0d1424] to-purple-500/10 border border-cyan-400/35 text-xs text-slate-200 leading-relaxed space-y-3 shadow-xl">
+              <div className="relative z-10 mx-5 mb-3 p-4 rounded-lg bg-[#101318] border border-white/10 text-xs text-slate-200 leading-relaxed space-y-3 tabular-nums">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-black text-cyan-300 flex items-center gap-1.5 text-sm">
-                    <Sparkles className="w-4 h-4" /> WINGMAN.GG Detaylı AI Maç Raporu ({details.map})
+                  <span className="font-bold text-white flex items-center gap-1.5 text-xs uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5 stroke-[1.5] text-[#FF4655]" /> WINGMAN.GG AI Maç Raporu ({details.map})
                   </span>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                    <span className={`px-2 py-0.5 rounded-md border ${fkVal >= fdVal ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 border-rose-500/30 text-rose-300'}`}>
+                    <span className={`px-2 py-0.5 rounded border ${fkVal >= fdVal ? 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]' : 'bg-[#EF4444]/15 border-[#EF4444]/30 text-[#EF4444]'}`}>
                       FK/FD: {fkVal}/{fdVal}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-md border ${ddVal >= 0 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/15 border-amber-500/30 text-amber-300'}`}>
+                    <span className={`px-2 py-0.5 rounded border ${ddVal >= 0 ? 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]' : 'bg-[#E5A93C]/15 border-[#E5A93C]/30 text-[#E5A93C]'}`}>
                       DDΔ: {ddVal >= 0 ? `+${ddVal}` : ddVal}
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+                    <span className="px-2 py-0.5 rounded bg-[#151921] border border-white/10 text-slate-200">
                       KAST: %{meStat.kast ?? match?.kast ?? 70}
                     </span>
                     <button
                       type="button"
                       onClick={() => setAiAnalysis('')}
-                      className="ml-2 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                      className="ml-2 px-2 py-0.5 rounded bg-[#151921] hover:bg-[#1C212B] text-slate-400 hover:text-white cursor-pointer"
                     >
                       Gizle
                     </button>
                   </div>
                 </div>
-                <div className="whitespace-pre-line text-slate-200/95">{aiAnalysis}</div>
+                <div className="whitespace-pre-line text-slate-300">{aiAnalysis}</div>
               </div>
             );
           })()}

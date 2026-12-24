@@ -292,8 +292,8 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
     setIsSpinning(true);
     setWheelStatus(
       wheelScope === 'tr'
-        ? '🎡 İstatistiklerin analiz ediliyor • Türkiye / EU havuzundan denk rakip aranıyor...'
-        : '🎡 İstatistiklerin analiz ediliyor • Dünya (EU/NA/AP/KR) havuzundan denk rakip aranıyor...'
+        ? 'İstatistikler analiz ediliyor: Türkiye / EU havuzundan denk rakip aranıyor...'
+        : 'İstatistikler analiz ediliyor: Dünya (EU/NA/AP/KR) havuzundan denk rakip aranıyor...'
     );
     const extraTurns = 1080 + Math.floor(Math.random() * 720);
     setWheelDeg((prev) => prev + extraTurns);
@@ -350,7 +350,7 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
       await new Promise((r) => setTimeout(r, 1500));
 
       if (!chosen) {
-        setWheelStatus('⚠️ Havuzda eşleşen oyuncu bulunamadı. Önce birkaç maç geçmişi yükleyin veya Riot ID ile manuel arayın.');
+        setWheelStatus('Havuzda eşleşen oyuncu bulunamadı. Önce birkaç maç geçmişi yükleyin veya Riot ID ile manuel arayın.');
         setIsSpinning(false);
         return;
       }
@@ -362,12 +362,12 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
         setPlayerB(data);
         const sim = computeSimilarity(playerA, data);
         setSimilarityPct(sim);
-        setWheelStatus(`✅ Eşleşme Bulundu! ${fullId} ile istatistik benzerliğin %${sim} — Oyundan ekleyip 1v1 VS teklif edebilirsin!`);
+        setWheelStatus(`Eşleşme bulundu: ${fullId} (%${sim} istatistik benzerliği). Riot ID kopyalayıp oyundan ekleyebilirsiniz.`);
       } else {
-        setWheelStatus(`⚠️ ${fullId} profili şu an gizli veya çekilemedi, çarkı tekrar çevirebilirsin.`);
+        setWheelStatus(`${fullId} profili şu an gizli veya çekilemedi, çarkı tekrar çevirebilirsiniz.`);
       }
     } catch {
-      setWheelStatus('⚠️ Çark eşleştirmesi sırasında bağlantı hatası oluştu, tekrar dene.');
+      setWheelStatus('Çark eşleştirmesi sırasında bağlantı hatası oluştu, tekrar deneyin.');
     } finally {
       setIsSpinning(false);
     }
@@ -440,76 +440,76 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-[#0d121c] border border-white/15 p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-2xl rounded-lg bg-[#151921] border border-white/10 p-5 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
           <div className="flex items-center gap-2">
-            <Swords className="w-5 h-5 text-val-red" />
-            <h3 className="text-base font-black text-white">1v1 Canlı Oyuncu Karşılaştırma (VS) & Eşleşme Çarkı</h3>
+            <Swords className="w-4 h-4 stroke-[1.75] text-[#FF4655]" />
+            <h3 className="text-sm font-bold text-white">1v1 Canlı Oyuncu Karşılaştırma &amp; Eşleşme Çarkı</h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red text-slate-300 hover:text-white transition cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1.5 rounded-md bg-[#101318] hover:bg-[#FF4655] text-slate-300 hover:text-white transition cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* 🎡 Stat-Match Roulette Wheel Section */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#111829] via-[#0a0f1a] to-[#1a0d16] border border-val-red/30 space-y-3">
+        {/* Stat-Match Roulette Wheel Section */}
+        <div className="p-3.5 rounded-lg bg-[#101318] border border-white/[0.07] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {/* Animated SVG Roulette Wheel */}
-              <div className="relative w-12 h-12 flex-shrink-0">
-                <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-yellow-400 z-10" />
+              {/* SVG Roulette Wheel */}
+              <div className="relative w-11 h-11 flex-shrink-0">
+                <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-[#E5A93C] z-10" />
                 <svg
                   viewBox="0 0 100 100"
-                  className="w-12 h-12 rounded-full border-2 border-yellow-400/70 shadow-lg"
+                  className="w-11 h-11 rounded-full border border-white/20"
                   style={{ transform: `rotate(${wheelDeg}deg)`, transition: 'transform 1.5s cubic-bezier(0.17, 0.89, 0.32, 1.05)' }}
                 >
-                  <path d="M50,50 L50,0 A50,50 0 0,1 85,15 Z" fill="#ff4655" />
-                  <path d="M50,50 L85,15 A50,50 0 0,1 100,50 Z" fill="#eab308" />
-                  <path d="M50,50 L100,50 A50,50 0 0,1 85,85 Z" fill="#38bdf8" />
-                  <path d="M50,50 L85,85 A50,50 0 0,1 50,100 Z" fill="#10b981" />
-                  <path d="M50,50 L50,100 A50,50 0 0,1 15,85 Z" fill="#a855f7" />
-                  <path d="M50,50 L15,85 A50,50 0 0,1 0,50 Z" fill="#f97316" />
-                  <path d="M50,50 L0,50 A50,50 0 0,1 15,15 Z" fill="#06b6d4" />
-                  <path d="M50,50 L15,15 A50,50 0 0,1 50,0 Z" fill="#e11d48" />
-                  <circle cx="50" cy="50" r="14" fill="#0d121c" stroke="#facc15" strokeWidth="3" />
+                  <path d="M50,50 L50,0 A50,50 0 0,1 85,15 Z" fill="#FF4655" />
+                  <path d="M50,50 L85,15 A50,50 0 0,1 100,50 Z" fill="#262C3A" />
+                  <path d="M50,50 L100,50 A50,50 0 0,1 85,85 Z" fill="#E5A93C" />
+                  <path d="M50,50 L85,85 A50,50 0 0,1 50,100 Z" fill="#1C212B" />
+                  <path d="M50,50 L50,100 A50,50 0 0,1 15,85 Z" fill="#FF4655" />
+                  <path d="M50,50 L15,85 A50,50 0 0,1 0,50 Z" fill="#262C3A" />
+                  <path d="M50,50 L0,50 A50,50 0 0,1 15,15 Z" fill="#22C55E" />
+                  <path d="M50,50 L15,15 A50,50 0 0,1 50,0 Z" fill="#1C212B" />
+                  <circle cx="50" cy="50" r="14" fill="#101318" stroke="#E5A93C" strokeWidth="3" />
                 </svg>
               </div>
               <div>
-                <div className="text-xs font-black text-white flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
-                  <span>1v1 İstatistik Eşleşme Çarkı (Denk Rakip Bul)</span>
+                <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5 stroke-[1.75] text-[#FF4655]" />
+                  <span>1v1 İstatistik Eşleşme Çarkı</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  K/D ({playerA.stats?.kd || 0}), ADR ({playerA.stats?.adr || 0}) ve Rankına göre gerçek rakip çeker.
+                <p className="text-[11px] text-slate-400 tabular-nums">
+                  K/D ({playerA.stats?.kd || 0}), ADR ({playerA.stats?.adr || 0}) ve Rankına göre gerçek rakip bulur.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <div className="inline-flex rounded-xl bg-black/60 border border-white/10 p-0.5 text-[11px] font-bold">
+              <div className="inline-flex rounded-md bg-[#090B0E] border border-white/[0.08] p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setWheelScope('tr')}
-                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                    wheelScope === 'tr' ? 'bg-val-red text-white' : 'text-slate-400 hover:text-white'
+                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                    wheelScope === 'tr' ? 'bg-[#1C212B] text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  🇹🇷 Türkiye / EU
+                  Türkiye / EU
                 </button>
                 <button
                   type="button"
                   onClick={() => setWheelScope('world')}
-                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                    wheelScope === 'world' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                    wheelScope === 'world' ? 'bg-[#1C212B] text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  🌍 Dünya
+                  Dünya
                 </button>
               </div>
 
@@ -517,15 +517,15 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                 type="button"
                 onClick={handleSpinWheel}
                 disabled={isSpinning || loading}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-black text-xs shadow-lg transition cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-md bg-[#E5A93C] hover:bg-[#d4972a] text-black font-bold text-xs transition cursor-pointer disabled:opacity-50"
               >
-                {isSpinning ? 'Çark Dönüyor...' : '🎡 Çarkı Çevir'}
+                {isSpinning ? 'Dönüyor...' : 'Çarkı Çevir'}
               </button>
             </div>
           </div>
 
           {wheelStatus && (
-            <div className="px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-[11px] text-cyan-200 font-semibold">
+            <div className="px-3 py-2 rounded-md bg-[#151921] border border-white/[0.07] text-[11px] text-slate-200 font-medium">
               {wheelStatus}
             </div>
           )}
@@ -624,10 +624,10 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                 <button
                   type="button"
                   onClick={handleCopyVsInvite}
-                  className="flex-1 py-2 px-3 rounded-xl bg-val-red hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
-                  {copiedChallenge ? <Check className="w-3.5 h-3.5" /> : <Swords className="w-3.5 h-3.5" />}
-                  <span>{copiedChallenge ? 'VS Teklifi Kopyalandı!' : '⚔️ 1v1 VS Teklifi Kopyala'}</span>
+                  {copiedChallenge ? <Check className="w-3.5 h-3.5" /> : <Swords className="w-3.5 h-3.5 stroke-[1.5]" />}
+                  <span>{copiedChallenge ? 'VS Teklifi Kopyalandı' : '1v1 VS Teklifi Kopyala'}</span>
                 </button>
                 <button
                   type="button"

@@ -318,12 +318,16 @@ async function handleShopierCheckout(req, res) {
   const planKeyRaw = String(req.query?.plan || req.body?.plan || 'monthly').toLowerCase();
   const planKey = planKeyRaw.includes('annual') ? 'annual' : 'monthly';
   const lang = String(req.query?.lang || req.body?.lang || 'tr').toLowerCase() === 'en' ? 'en' : 'tr';
+  const wantsJson = String(req.query?.format || req.body?.format || '').toLowerCase() === 'json';
   const buyerEmailRaw = String(req.query?.email || req.body?.email || '').trim().toLowerCase();
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmailRaw);
   const planCfg = PLAN_PRICES_KURUS[planKey] || PLAN_PRICES_KURUS.monthly;
 
   // Google account email is required so VIP activates directly on that Google account (zero license codes)
   if (!isValidEmail) {
+    if (wantsJson) {
+      return res.status(400).json({ ok: false, error: 'INVALID_EMAIL', message: 'Valid Google email is required.' });
+    }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.status(200).send(`<!doctype html>
 <html lang="${lang}">
@@ -419,6 +423,16 @@ async function handleShopierCheckout(req, res) {
       signature
     };
 
+    if (wantsJson) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({
+        ok: true,
+        mode: 'post_form',
+        action: 'https://www.shopier.com/ShowProduct/api_pay4.php',
+        fields
+      });
+    }
+
     const inputsHtml = Object.entries(fields)
       .map(([k, v]) => `<input type="hidden" name="${escapeHtmlAttr(k)}" value="${escapeHtmlAttr(String(v))}" />`)
       .join('\n        ');
@@ -467,14 +481,21 @@ async function handleShopierCheckout(req, res) {
   ).trim();
   if (envDirectUrl) {
     res.setHeader('Cache-Control', 'no-store');
+    if (wantsJson) {
+      return res.status(200).json({ ok: true, mode: 'redirect', url: envDirectUrl });
+    }
     return res.redirect(302, envDirectUrl);
   }
 
   // Fallback 2: Resolve matching direct product page from the public Shopier store before falling back to store home
   const storeBase = (process.env.SHOPIER_STORE_URL || process.env.VITE_SHOPIER_URL || 'https://www.shopier.com/wingmangg').trim();
   const matchedProductUrl = await resolveShopierStoreProductUrl(storeBase, planKey, planCfg.tryStr);
+  const resolvedUrl = matchedProductUrl || storeBase;
   res.setHeader('Cache-Control', 'no-store');
-  return res.redirect(302, matchedProductUrl || storeBase);
+  if (wantsJson) {
+    return res.status(200).json({ ok: true, mode: 'redirect', url: resolvedUrl });
+  }
+  return res.redirect(302, resolvedUrl);
 }
 
 async function handleShopierCallback(req, res) {

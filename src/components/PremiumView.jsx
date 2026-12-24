@@ -305,7 +305,63 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
 
     if (checkoutMethod === 'shopier') {
       const targetUrl = resolveCheckoutUrl(checkoutPlan.id, lang, cleanEmail);
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      const fallbackStoreUrl = APP_CONFIG.SHOPIER_URL || 'https://www.shopier.com/wingmangg';
+
+      // Direct external product link (no /api/shopier-checkout intermediate route)
+      if (!targetUrl.includes('/api/shopier-checkout')) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        // Synchronously open popup tab on user click so browser popup blockers never block it,
+        // and show a clean dark connecting screen instead of a blank page.
+        const payWin = window.open('', 'wingman_shopier_checkout');
+        if (payWin) {
+          try {
+            payWin.document.open();
+            payWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Shopier Güvenli Ödeme • WINGMAN.GG</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090B0E;color:#f8fafc;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.box{text-align:center;padding:28px 24px;border-radius:8px;background:#151921;border:1px solid rgba(255,255,255,0.08);max-width:360px}.spin{width:28px;height:28px;border:3px solid rgba(255,70,85,0.2);border-top-color:#FF4655;border-radius:50%;animation:s .8s linear infinite;margin:0 auto 14px}@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class="box"><div class="spin"></div><div style="font-weight:700;font-size:15px">${isEn ? 'Connecting to Shopier Checkout...' : 'Shopier Güvenli Ödemeye Bağlanılıyor...'}</div><div style="font-size:12px;color:#94a3b8;margin-top:6px">${isEn ? 'Please wait, redirecting...' : 'Lütfen bekleyin, yönlendiriliyorsunuz...'}</div></div></body></html>`);
+            payWin.document.close();
+          } catch (_) {}
+        }
+
+        setCheckoutBusy(true);
+        try {
+          const jsonUrl = `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}format=json`;
+          const resp = await fetch(jsonUrl, { cache: 'no-store' });
+          const ctype = resp.headers.get('content-type') || '';
+          const data = ctype.includes('application/json') ? await resp.json().catch(() => null) : null;
+
+          if (data?.ok && data.mode === 'post_form' && data.action && data.fields) {
+            if (payWin) {
+              const doc = payWin.document;
+              const form = doc.createElement('form');
+              form.method = 'POST';
+              form.action = data.action;
+              Object.entries(data.fields).forEach(([k, v]) => {
+                const input = doc.createElement('input');
+                input.type = 'hidden';
+                input.name = k;
+                input.value = String(v);
+                form.appendChild(input);
+              });
+              doc.body.appendChild(form);
+              form.submit();
+            } else {
+              window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            }
+          } else if (data?.ok && data.url) {
+            if (payWin) payWin.location.replace(data.url);
+            else window.open(data.url, '_blank', 'noopener,noreferrer');
+          } else {
+            if (payWin) payWin.location.replace(fallbackStoreUrl);
+            else window.open(fallbackStoreUrl, '_blank', 'noopener,noreferrer');
+          }
+        } catch {
+          if (payWin) payWin.location.replace(fallbackStoreUrl);
+          else window.open(fallbackStoreUrl, '_blank', 'noopener,noreferrer');
+        } finally {
+          setCheckoutBusy(false);
+        }
+      }
+
       setAwaitingPaymentSync(true);
       setStatusMsg({
         type: 'info',
@@ -363,79 +419,71 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
   };
 
   return (
-    <div className="relative min-h-full font-sans select-none pb-12">
-      {/* Background TRN Watermark Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-gradient-to-b from-yellow-500/10 via-amber-600/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-12 right-12 text-[260px] font-black text-white/[0.02] pointer-events-none select-none font-['Teko'] leading-none">
-        P
-      </div>
-
-      <div className="relative z-10 max-w-6xl mx-auto space-y-8">
-        {/* Navigation Tabs (Membership / Frame Shop) */}
-        <div className="flex items-center gap-6 border-b border-white/10 pb-3">
+    <div className="relative min-h-full font-sans select-none pb-10">
+      <div className="relative z-10 max-w-5xl mx-auto space-y-6">
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-6 border-b border-white/[0.07] pb-2.5">
           <button
             onClick={() => setSubTab('membership')}
-            className={`text-sm font-bold tracking-wide transition pb-1 relative ${
+            className={`text-xs font-bold tracking-wide transition pb-1.5 relative cursor-pointer ${
               subTab === 'membership'
-                ? 'text-white border-b-2 border-yellow-500'
+                ? 'text-white border-b-2 border-[#FF4655]'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {isEn ? 'Membership' : 'Membership (Üyelik Paketleri)'}
+            {isEn ? 'Membership' : 'Üyelik Paketleri'}
           </button>
           <button
             onClick={() => setSubTab('frameshop')}
-            className={`text-sm font-bold tracking-wide transition pb-1 relative ${
+            className={`text-xs font-bold tracking-wide transition pb-1.5 relative cursor-pointer ${
               subTab === 'frameshop'
-                ? 'text-white border-b-2 border-yellow-500'
+                ? 'text-white border-b-2 border-[#FF4655]'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            {isEn ? 'Frame Shop & Badges' : 'Frame Shop & Rozetler'}
+            {isEn ? 'Frames & Badges' : 'Profil Çerçeveleri'}
           </button>
         </div>
 
-        {/* Hero Headline (Exact Tracker.gg style from screenshot) */}
-        <div className="text-center space-y-2 pt-2">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white uppercase tracking-tight font-['Teko'] leading-tight">
-            NO ADS, BETTER PROFILE SUPPORT, & EVEN MORE WITH <span className="bg-gradient-to-r from-yellow-400 to-amber-500 bg-clip-text text-transparent underline decoration-yellow-500/50">PREMIUM.</span>
+        {/* Clean Authoritative Header */}
+        <div className="space-y-1 pl-3 border-l-2 border-[#FF4655]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            {isEn ? 'WINGMAN.GG Membership' : 'WINGMAN.GG Üyelik Planları'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto">
+          <p className="text-xs text-slate-400 max-w-2xl">
             {isEn
-              ? 'Upgrade your gameplay with an ad-free UI, AI Esports Coach, live match radar, and pro analytics.'
-              : 'Reklamsız arayüz, AI Espor Koçu, sınırsız canlı radar ve profesyonel analitikler ile oyun deneyimini zirveye taşı.'}
+              ? 'Ad-free stats, Alt+B live overlay, 1v1 stat matchmaking wheel, and AI coaching bound directly to your Google account.'
+              : 'Reklamsız arayüz, Alt+B oyun içi overlay, 1v1 eşleşme çarkı ve sesli AI koç — doğrudan Google hesabınıza tanımlanır.'}
           </p>
         </div>
 
         {/* Active Status Badge if Already PRO */}
         {isPro && (
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-yellow-500/20 via-amber-500/10 to-transparent border border-yellow-500/40 flex items-center justify-between">
+          <div className="p-4 rounded-lg bg-[#151921] border border-[#E5A93C]/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center border border-yellow-500/40">
-                <Crown className="w-6 h-6 text-yellow-400" />
+              <div className="w-9 h-9 rounded-md bg-[#E5A93C]/15 flex items-center justify-center border border-[#E5A93C]/35">
+                <Crown className="w-5 h-5 text-[#E5A93C] stroke-[1.75]" />
               </div>
               <div>
-                <p className="text-sm font-black text-white flex items-center gap-2">
-                  <span>{isEn ? 'VIP MEMBERSHIP ACTIVE:' : 'VIP ÜYELİK AKTİF:'}</span>
-                  <span className="text-yellow-400">{license.tier}</span>
+                <p className="text-xs font-bold text-white flex items-center gap-2">
+                  <span>{isEn ? 'Active Plan:' : 'Aktif Üyelik:'}</span>
+                  <span className="text-[#E5A93C]">{license.tier}</span>
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   {isEn ? 'Google Account:' : 'Google Hesabı:'}{' '}
-                  <span className="font-semibold text-cyan-300">{license.googleEmail || googleEmail || '—'}</span> • {isEn ? 'Valid Until:' : 'Geçerlilik:'}{' '}
-                  <span className="text-emerald-400 font-semibold">{license.expires || (license.expiresAt ? new Date(license.expiresAt).toLocaleDateString('tr-TR') : 'Aktif')}</span>
+                  <span className="font-semibold text-white">{license.googleEmail || googleEmail || '—'}</span> • {isEn ? 'Valid Until:' : 'Geçerlilik:'}{' '}
+                  <span className="text-[#22C55E] font-semibold tabular-nums">{license.expires || (license.expiresAt ? new Date(license.expiresAt).toLocaleDateString('tr-TR') : 'Aktif')}</span>
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                {isEn ? 'Active & Protected' : 'Aktif ve Korunuyor'}
-              </span>
-            </div>
+            <span className="text-[11px] px-2.5 py-1 rounded bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/30 font-bold">
+              {isEn ? 'Active' : 'Aktif'}
+            </span>
           </div>
         )}
 
-        {/* 2 Focused Pricing Cards (Aylık & Yıllık) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        {/* 2 Focused Matte Pricing Cards (Aylık & Yıllık) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
           {plans.map((p) => {
             const isFeatured = p.featured;
             const isSelected = selectedPlan === p.id;
@@ -444,34 +492,31 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
               <div
                 key={p.id}
                 onClick={() => setSelectedPlan(p.id)}
-                className={`relative rounded-2xl p-5 flex flex-col justify-between transition cursor-pointer border ${
+                className={`relative rounded-lg p-5 flex flex-col justify-between transition cursor-pointer border ${
                   isSelected
-                    ? 'bg-[#10141f] border-yellow-500 shadow-[0_0_25px_rgba(234,179,8,0.25)]'
+                    ? 'bg-[#1C212B] border-[#FF4655]'
                     : isFeatured
-                    ? 'bg-[#0d121c] border-amber-500/50 hover:border-amber-500'
-                    : 'bg-[#0a0e17] border-white/10 hover:border-white/20'
+                    ? 'bg-[#151921] border-[#E5A93C]/50 hover:bg-[#1C212B]'
+                    : 'bg-[#151921] border-white/[0.07] hover:bg-[#1C212B]'
                 }`}
               >
-                {/* Save or Crown Badge */}
                 {p.saveBadge && (
-                  <div className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-amber-600 text-white text-[10px] font-black uppercase tracking-wider shadow-md">
+                  <div className="absolute -top-2.5 right-4 px-2 py-0.5 rounded bg-[#E5A93C] text-black text-[10px] font-bold uppercase tracking-wider">
                     {p.saveBadge}
                   </div>
                 )}
 
                 <div>
-                  {/* Plan Name */}
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-red-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-white">
                       {p.name}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-semibold">
+                    <span className="text-[11px] text-slate-400 font-medium">
                       {p.label}
                     </span>
                   </div>
 
-                  {/* Price */}
-                  <div className="flex items-baseline gap-1 mb-1">
+                  <div className="flex items-baseline gap-1 mb-1 tabular-nums">
                     <span className="text-3xl font-black text-white">{p.price}</span>
                     <span className="text-xs font-semibold text-slate-400">{p.period}</span>
                     {p.usdPrice && (
@@ -480,48 +525,46 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   </div>
 
                   {p.subText && (
-                    <p className="text-[11px] text-emerald-400 font-medium mb-3">
+                    <p className="text-[11px] text-slate-400 font-medium mb-3">
                       {p.subText}
                     </p>
                   )}
 
-                  {/* CTA Button — Opens Direct Checkout Step Modal */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleOpenCheckoutModal(p);
                     }}
-                    className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs transition my-4 shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
-                      isFeatured || isSelected
-                        ? 'bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-extrabold'
-                        : 'bg-white hover:bg-slate-200 text-black'
+                    className={`w-full py-2.5 px-4 rounded-md font-bold text-xs transition my-3 flex items-center justify-center gap-2 cursor-pointer ${
+                      isFeatured
+                        ? 'bg-[#E5A93C] hover:bg-[#d4972a] text-black'
+                        : 'bg-[#FF4655] hover:bg-[#e03846] text-white'
                     }`}
                   >
-                    <Crown className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'Go Premium Now' : 'Hemen Premium Ol'}</span>
+                    <Crown className="w-3.5 h-3.5 stroke-[1.75]" />
+                    <span>{isEn ? 'Select Plan' : 'Ödeme Adımına Geç'}</span>
                   </button>
 
-                  {/* Features List with Yellow Checkmarks */}
-                  <div className="space-y-2.5 pt-2 border-t border-white/5">
+                  <div className="space-y-2 pt-2.5 border-t border-white/[0.06]">
                     {p.features.map((feat, i) => (
-                      <div key={i} className="flex items-start gap-2 text-[11px] text-slate-300">
-                        <Check className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                        <span className="leading-tight">{feat}</span>
+                      <div key={i} className="flex items-start gap-2 text-xs text-slate-300">
+                        <Check className="w-3.5 h-3.5 text-[#22C55E] flex-shrink-0 mt-0.5 stroke-[2]" />
+                        <span className="leading-snug">{feat}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-4 mt-4 text-[10px] text-slate-400 flex items-center justify-between border-t border-white/5">
+                <div className="pt-3 mt-4 text-[11px] text-slate-400 flex items-center justify-between border-t border-white/[0.06]">
                   <button
                     type="button"
                     onClick={handleOpenComparison}
-                    className="hover:text-yellow-400 text-slate-300 font-bold transition cursor-pointer"
+                    className="hover:text-white text-slate-300 font-semibold transition cursor-pointer"
                   >
-                    {isEn ? 'Compare All Perks ↓' : 'Tüm Avantajlar ↓'}
+                    {isEn ? 'Compare Plans ↓' : 'Özellik Karşılaştırması ↓'}
                   </button>
-                  <span className="text-emerald-400 font-semibold">{isEn ? 'Instant Activation' : 'Anında Aktivasyon'}</span>
+                  <span className="text-[#22C55E] font-medium">{isEn ? 'Instant Google Sync' : 'Otomatik Aktivasyon'}</span>
                 </div>
               </div>
             );
@@ -534,16 +577,16 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             <button
               type="button"
               onClick={() => setShowComparison((v) => !v)}
-              className="px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/15 text-xs font-black text-white flex items-center gap-2 transition cursor-pointer"
+              className="px-4 py-2 rounded-md bg-[#151921] hover:bg-[#1C212B] border border-white/[0.08] text-xs font-bold text-slate-200 flex items-center gap-2 transition cursor-pointer"
             >
               <span>
                 {showComparison
                   ? isEn
-                    ? 'Hide Full Plan Comparison ▲'
-                    : 'Karşılaştırma Tablosunu Gizle ▲'
+                    ? 'Hide Comparison ▲'
+                    : 'Karşılaştırmayı Gizle ▲'
                   : isEn
-                  ? '📊 Compare All Plans & Perks Side by Side ▼'
-                  : '📊 Tüm Üyelikleri Yan Yana Karşılaştır (Ne Var / Ne Yok) ▼'}
+                  ? 'Compare Free vs Monthly vs Annual ▼'
+                  : 'Ücretsiz / Aylık / Yıllık Karşılaştırması ▼'}
               </span>
             </button>
           </div>
@@ -571,7 +614,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   { feature: 'AI Post-Match Tactical Report', values: [false, 'Standard', 'Deep Analysis'] },
                   { feature: 'Live Voice AI Esports Coach (Gemini TTS)', values: [false, false, true] },
                   { feature: '1v1 World / TR Stat Roulette Wheel', values: [false, '5 Spins / Day', 'Unlimited'] },
-                  { feature: 'Custom Profile Borders & Badges', values: [false, 'Standard VIP', '👑 Golden Crown'] },
+                  { feature: 'Custom Profile Borders & Badges', values: [false, 'Standard VIP', 'Golden Crown'] },
                   { feature: 'Exclusive VIP+ Discord Role & Early Access', values: [false, false, true] },
                   { feature: '24/7 Priority Developer Support', values: [false, false, true] }
                 ]
@@ -584,7 +627,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   { feature: 'AI Detaylı Maç Analizi & Koçluk Raporu', values: [false, 'Standart', 'Derin AI Analiz'] },
                   { feature: 'Canlı Sesli AI Espor Koçu (Gemini Voice)', values: [false, false, true] },
                   { feature: '1v1 Dünya / TR İstatistik Eşleşme Çarkı', values: [false, 'Günlük 5 Çevirme', 'Sınırsız'] },
-                  { feature: 'Özel Profil Çerçeveleri & VIP Rozet', values: [false, 'Standart VIP', '👑 Altın Taç'] },
+                  { feature: 'Özel Profil Çerçeveleri & VIP Rozet', values: [false, 'Standart VIP', 'Altın Taç'] },
                   { feature: 'Özel VIP+ Discord Rolü & Yeni Oyun Erken Erişimi', values: [false, false, true] },
                   { feature: '7/24 Öncelikli Geliştirici Desteği', values: [false, false, true] }
                 ];
@@ -606,11 +649,11 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             };
 
             return (
-              <div className="rounded-2xl bg-[#0b101b] border border-white/15 overflow-hidden shadow-2xl animate-fade-in">
-                <div className="px-5 py-3.5 bg-[#080c14] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-lg bg-[#151921] border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3 bg-[#101318] border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">
-                      {isEn ? 'VIP Plans Feature Comparison' : 'Üyelik Paketleri Detaylı Karşılaştırma Tablosu'}
+                    <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                      {isEn ? 'VIP Plans Comparison' : 'Üyelik Karşılaştırması'}
                     </h3>
                     <p className="text-[11px] text-slate-400">
                       {isEn
@@ -671,21 +714,21 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           })()}
         </div>
 
-        {/* Google Account Subscription Login & Switcher (No Codes, No HWID Lock) */}
-        <div className="glass-card p-6 rounded-2xl border border-cyan-500/25 max-w-2xl mx-auto space-y-4">
+        {/* Google Account Subscription Login & Switcher */}
+        <div className="bg-[#151921] p-5 rounded-lg border border-white/[0.08] max-w-2xl mx-auto space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                <ShieldCheck className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-md bg-[#101318] border border-white/10 flex items-center justify-center text-slate-300">
+                <ShieldCheck className="w-4 h-4 stroke-[1.5]" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">
-                  {isEn ? 'Google Account Subscription Sync' : 'Google Hesabı Üyelik & Senkronizasyon'}
+                <h3 className="text-xs font-bold text-white">
+                  {isEn ? 'Google Account Sync' : 'Google Hesabı Üyelik & Senkronizasyon'}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   {isEn
-                    ? 'No license keys needed. Sign in with your Google email to use Free or restore your Monthly/Annual VIP.'
-                    : 'VIP kodu girmenize gerek yok. Ücretsiz üyelik veya Aylık/Yıllık aboneliğiniz doğrudan Google hesabınıza tanımlanır.'}
+                    ? 'No license keys needed. Sign in with your Google email to sync Free, Monthly, or Annual access.'
+                    : 'VIP kodu gerekmez. Ücretsiz veya Aylık/Yıllık aboneliğiniz doğrudan Google hesabınıza tanımlanır.'}
                 </p>
               </div>
             </div>
@@ -698,7 +741,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   setMyOrders([]);
                   onActivatePro(freeLic);
                 }}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-400 hover:text-red-300 border border-white/10 transition cursor-pointer"
+                className="text-[11px] px-2.5 py-1 rounded bg-[#101318] hover:bg-[#FF4655]/15 text-slate-300 hover:text-[#FF4655] border border-white/10 transition cursor-pointer"
               >
                 {isEn ? 'Switch Account' : 'Hesap Değiştir'}
               </button>
@@ -714,17 +757,17 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
               placeholder={
                 isEn
                   ? 'Enter your Google Account Email (e.g. name@gmail.com)...'
-                  : 'Google Hesabınız (Zorunlu — örn: adiniz@gmail.com)...'
+                  : 'Google Hesabınız (örn: adiniz@gmail.com)...'
               }
-              className="flex-1 bg-black/60 border border-cyan-500/35 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
+              className="flex-1 bg-[#090B0E] border border-white/10 rounded-md px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
             />
             <button
               type="submit"
               disabled={isProcessing}
-              className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs rounded-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>{isEn ? 'Sign In / Sync VIP' : 'Giriş Yap & Üyeliği Aç'}</span>
+              <Sparkles className="w-3.5 h-3.5 stroke-[1.5]" />
+              <span>{isEn ? 'Sign In / Sync' : 'Giriş Yap / Senkronize Et'}</span>
             </button>
           </form>
 
@@ -973,35 +1016,35 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         </div>
       </div>
 
-      {/* Direct Payment Step Modal (hesap.com.tr-style fast checkout step) */}
+        {/* Direct Payment Step Modal (Matte Esports Checkout) */}
       {checkoutPlan && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setCheckoutPlan(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#111520] border border-white/10 shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden"
+            className="w-full max-w-md rounded-lg bg-[#151921] border border-white/10 shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400">
-                  <Crown className="w-5 h-5" />
+            <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-white/[0.07] bg-[#101318]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-md bg-[#E5A93C]/15 border border-[#E5A93C]/35 flex items-center justify-center text-[#E5A93C]">
+                  <Crown className="w-4 h-4 stroke-[1.75]" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-white leading-tight">
+                  <h3 className="text-sm font-bold text-white leading-tight">
                     {checkoutPlan.name}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    {isEn ? 'Complete payment to receive your VIP key.' : 'Ödeme adımını seçerek hemen devam edebilirsiniz.'}
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {isEn ? 'Select a payment method to activate.' : 'Ödeme yöntemini seçip işlemi tamamlayın.'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutPlan(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#1C212B] transition cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -1009,55 +1052,55 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             </div>
 
             {paytrIframeUrl ? (
-              <div className="px-5 pb-5 space-y-3">
+              <div className="p-5 space-y-3">
                 <iframe
                   src={paytrIframeUrl}
                   title="PayTR Güvenli Ödeme"
-                  className="w-full h-[460px] rounded-xl border border-white/10 bg-white"
+                  className="w-full h-[460px] rounded-md border border-white/10 bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => setPaytrIframeUrl('')}
-                  className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300"
+                  className="w-full py-2 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/[0.08] text-xs font-bold text-slate-300 cursor-pointer"
                 >
                   {isEn ? '← Choose Another Method' : '← Başka Ödeme Yöntemi Seç'}
                 </button>
               </div>
             ) : (
-              <div className="px-5 pb-5 space-y-4">
+              <div className="p-5 space-y-4">
                 {/* Auto Order Info Strip */}
-                <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-rose-300 text-xs font-semibold">
-                  <Info className="w-4 h-4 flex-shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-md bg-[#101318] border border-white/[0.08] text-slate-300 text-xs">
+                  <Info className="w-4 h-4 flex-shrink-0 text-[#22C55E]" />
                   <span>
                     {isEn
-                      ? 'Your VIP license key is generated automatically once payment completes.'
-                      : 'Ödeme tamamlandığında VIP lisans kodunuz otomatik oluşacaktır.'}
+                      ? 'Once payment completes, VIP activates directly on your Google account (no keys required).'
+                      : 'Ödeme tamamlandığında VIP üyelik doğrudan Google hesabınıza tanımlanır (kod gerekmez).'}
                   </span>
                 </div>
 
                 {/* Price Box */}
-                <div className="flex items-center justify-between px-4 py-3.5 rounded-xl bg-[#0a0d14] border border-white/10">
+                <div className="flex items-center justify-between px-4 py-3 rounded-md bg-[#090B0E] border border-white/[0.08]">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-400">
+                    <div className="w-9 h-9 rounded-md bg-[#FF4655]/15 border border-[#FF4655]/30 flex items-center justify-center text-[#FF4655]">
                       <Wallet className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400 font-medium">
                         {isEn ? 'Amount Due:' : 'Ödenecek Tutar:'}
                       </div>
-                      <div className="text-xl font-black text-rose-400 leading-tight">
+                      <div className="text-xl font-black text-white tabular-nums leading-tight">
                         {checkoutPlan.price}
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 text-slate-300 font-semibold border border-white/10">
+                  <span className="text-[11px] px-2.5 py-1 rounded-md bg-[#151921] text-slate-300 font-semibold border border-white/[0.08]">
                     {checkoutPlan.label}
                   </span>
                 </div>
 
                 {/* Google Account for Direct Subscription Binding (Required, Zero Codes) */}
-                <div className="space-y-1">
-                  <label className="text-[11px] text-cyan-300 font-bold block">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] text-slate-300 font-bold block">
                     {isEn
                       ? 'Google Account Email (Required — Subscription activates here):'
                       : 'Üyeliğin Tanımlanacağı Google Hesabı (Zorunlu — Kod Gerektirmez):'}
@@ -1068,7 +1111,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     value={googleEmail}
                     onChange={(e) => setGoogleEmail(e.target.value)}
                     placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
-                    className="w-full bg-[#0a0d14] border border-cyan-500/35 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
+                    className="w-full bg-[#090B0E] border border-white/15 rounded-md px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
                   />
                 </div>
 
@@ -1085,14 +1128,14 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                       setCheckoutMethod('shopier');
                       setCheckoutError('');
                     }}
-                    className={`w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-3 cursor-pointer ${
+                    className={`w-full text-left p-3.5 rounded-md border transition flex items-center justify-between gap-3 cursor-pointer ${
                       checkoutMethod === 'shopier'
-                        ? 'bg-blue-600/10 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
-                        : 'bg-[#0a0d14] border-white/10 hover:border-white/25'
+                        ? 'bg-[#1C212B] border-[#FF4655]'
+                        : 'bg-[#090B0E] border-white/[0.08] hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="px-2.5 py-1.5 rounded-lg bg-white/10 text-white font-black text-sm tracking-tight">
+                      <div className="px-2.5 py-1.5 rounded bg-[#101318] border border-white/10 text-white font-black text-sm tracking-tight">
                         shopier
                       </div>
                       <div className="border-l border-white/10 pl-3 space-y-0.5">
@@ -1100,11 +1143,11 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                           {isEn ? 'Credit & Debit Card' : 'Kredi ve Banka Kartı'}
                         </div>
                         <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                          <Building2 className="w-3 h-3 text-blue-400" />
+                          <Building2 className="w-3 h-3 text-slate-300" />
                           <span>{isEn ? 'All Banks' : 'Tüm Bankalar'}</span>
                         </div>
                         <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                          <Globe className="w-3 h-3 text-cyan-400" />
+                          <Globe className="w-3 h-3 text-[#22C55E]" />
                           <span>{isEn ? 'Global & Local Cards' : 'Yurtiçi & Yurtdışı kartlar'}</span>
                         </div>
                       </div>
@@ -1112,7 +1155,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     <div
                       className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
                         checkoutMethod === 'shopier'
-                          ? 'bg-blue-500 text-white'
+                          ? 'bg-[#FF4655] text-white'
                           : 'border border-white/20 text-transparent'
                       }`}
                     >
@@ -1132,10 +1175,10 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                           setCheckoutMethod('paytr_card');
                           setCheckoutError('');
                         }}
-                        className={`px-2 py-2.5 rounded-xl border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                        className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'paytr_card'
-                            ? 'bg-blue-600/15 border-blue-500 text-white'
-                            : 'bg-[#0a0d14] border-white/10 text-slate-300 hover:border-white/25'
+                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
                         <span className="text-sky-400 font-black">PAYTR</span>
@@ -1147,10 +1190,10 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                           setCheckoutMethod('paytr_eft');
                           setCheckoutError('');
                         }}
-                        className={`px-2 py-2.5 rounded-xl border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                        className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'paytr_eft'
-                            ? 'bg-blue-600/15 border-blue-500 text-white'
-                            : 'bg-[#0a0d14] border-white/10 text-slate-300 hover:border-white/25'
+                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
                         <span className="text-sky-400 font-black">PAYTR</span>
@@ -1162,30 +1205,30 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                           setCheckoutMethod('itemsatis');
                           setCheckoutError('');
                         }}
-                        className={`px-2 py-2.5 rounded-xl border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                        className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'itemsatis'
-                            ? 'bg-blue-600/15 border-blue-500 text-white'
-                            : 'bg-[#0a0d14] border-white/10 text-slate-300 hover:border-white/25'
+                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
-                        <span className="text-emerald-400 font-black">İtemSatış</span>
+                        <span className="text-[#22C55E] font-black">İtemSatış</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {checkoutError && (
-                  <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-300 text-[11px] font-semibold">
+                  <div className="p-2.5 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/35 text-red-300 text-[11px] font-semibold">
                     {checkoutError}
                   </div>
                 )}
 
-                {/* Primary Blue Action Button */}
+                {/* Primary Crimson Action Button */}
                 <button
                   type="button"
                   disabled={checkoutBusy}
                   onClick={handleCompleteCheckout}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm shadow-[0_10px_25px_rgba(37,99,235,0.4)] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 px-4 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-sm tabular-nums transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <ArrowRight className="w-4 h-4" />
                   <span>

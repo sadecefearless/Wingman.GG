@@ -255,48 +255,47 @@ export default function LicenseGate({
     <div
       className={`${
         isModal
-          ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4'
-          : 'min-h-screen w-full flex items-center justify-center bg-[#07090e] p-4'
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4'
+          : 'min-h-screen w-full flex items-center justify-center bg-[#090B0E] p-4'
       } overflow-y-auto`}
     >
-      <div className="relative w-full max-w-md rounded-3xl bg-[#0b0e14] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-5 animate-fade-in">
+      <div className="relative w-full max-w-md rounded-lg bg-[#151921] border border-white/10 p-6 sm:p-7 shadow-2xl space-y-5">
         {isModal && onClose && !requireEmail && (
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
+            className="absolute top-3.5 right-3.5 p-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] text-slate-400 hover:text-white transition cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         )}
 
         {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 text-[11px] font-black">
-            <Crown className="w-3.5 h-3.5" />
-            <span>WINGMAN.GG</span>
+        <div className="text-left space-y-1.5 pl-2.5 border-l-2 border-[#FF4655]">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            WINGMAN.GG
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-['Teko'] uppercase">
-            {isEn ? 'SIGN IN TO WINGMAN.GG' : 'WINGMAN.GG HESABINA GİRİŞ YAP'}
+          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            {isEn ? 'Sign in to your account' : 'Hesabına Giriş Yap'}
           </h1>
           <p className="text-xs text-slate-400 leading-relaxed">
             {isEn
-              ? 'Free & VIP access are linked directly to your Google account (no motherboard lock, no codes).'
-              : 'Ücretsiz başla veya Aylık/Yıllık VIP hesabını aç — anakart kilidi ve lisans kodu yok.'}
+              ? 'Free and VIP access bind directly to your Google email across all devices.'
+              : 'Ücretsiz erişim ve Aylık/Yıllık abonelikler doğrudan Google hesabına bağlanır.'}
           </p>
         </div>
 
-        {/* Clean Auth Stack Matching Screenshot 2 */}
+        {/* Clean Auth Stack */}
         <div className="space-y-3">
-          {/* 1) Continue with Google Pill Button */}
+          {/* 1) Continue with Google Button */}
           <button
             type="button"
             onClick={handleContinueWithGoogle}
             disabled={isGoogleOAuthLoading}
-            className="w-full h-12 rounded-full bg-[#12161f] hover:bg-[#19202e] border border-white/20 hover:border-white/40 text-white font-bold text-sm flex items-center justify-center gap-3 transition shadow-md cursor-pointer disabled:opacity-60"
+            className="w-full h-11 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition cursor-pointer disabled:opacity-60"
           >
             {isGoogleOAuthLoading ? (
-              <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <GoogleLogoSvg />
             )}
@@ -305,17 +304,17 @@ export default function LicenseGate({
 
           {/* Divider */}
           <div className="flex items-center gap-3 py-0.5">
-            <div className="flex-1 h-px bg-white/10" />
-            <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+            <div className="flex-1 h-px bg-white/[0.07]" />
+            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
               {isEn ? 'or' : 'veya'}
             </span>
-            <div className="flex-1 h-px bg-white/10" />
+            <div className="flex-1 h-px bg-white/[0.07]" />
           </div>
 
-          {/* 2) Log in with Email Form + Cyan Pill Button */}
+          {/* 2) Log in with Email Form */}
           <form onSubmit={handleEmailSignIn} className="space-y-2.5">
             <div className="relative">
-              <Mail className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Mail className="w-4 h-4 stroke-[1.5] absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 ref={emailInputRef}
                 type="email"
@@ -323,18 +322,18 @@ export default function LicenseGate({
                 value={googleEmail}
                 onChange={(e) => setGoogleEmail(e.target.value)}
                 placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
-                className="w-full h-11 bg-black/60 border border-white/15 rounded-full pl-11 pr-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00d4e6] transition"
+                className="w-full h-10 bg-[#090B0E] border border-white/10 rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
               />
             </div>
 
             {status.type && (
               <div
-                className={`p-3 rounded-2xl border text-xs flex items-center gap-2.5 ${
+                className={`p-2.5 rounded-md border text-xs flex items-center gap-2 ${
                   status.type === 'success'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    ? 'bg-[#22C55E]/10 border-[#22C55E]/30 text-[#22C55E]'
                     : status.type === 'info'
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                      : 'bg-red-500/10 border-red-500/30 text-red-400'
+                      ? 'bg-[#E5A93C]/10 border-[#E5A93C]/30 text-[#E5A93C]'
+                      : 'bg-[#EF4444]/10 border-[#EF4444]/30 text-[#EF4444]'
                 }`}
               >
                 {status.type === 'success' ? (
@@ -349,10 +348,10 @@ export default function LicenseGate({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-11 rounded-full bg-[#00d4e6] hover:bg-[#1ce6f7] text-black font-black text-sm transition shadow-[0_0_20px_rgba(0,212,230,0.3)] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full h-10 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading && (
-                <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               )}
               <span>{isEn ? 'Log in with email' : 'E-posta ile Giriş Yap'}</span>
             </button>

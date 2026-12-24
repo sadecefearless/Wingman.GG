@@ -472,24 +472,23 @@ export default function ValorantTracker({
             </div>
           )}
 
-          {/* 1:1 Tracker.gg Profile Header (Screenshot 2) */}
-          <div className="relative rounded-2xl border border-white/10 bg-[#0d121c] overflow-hidden shadow-2xl">
-            {/* Banner Artwork with gradient overlay */}
+          {/* VLR/FACEIT Profile Header */}
+          <div className="relative rounded-lg border border-white/[0.08] bg-[#151921] overflow-hidden">
+            {/* Banner Artwork with flat dark mask */}
             <div
-              className="relative h-48 sm:h-56 w-full bg-cover bg-center overflow-hidden"
+              className="relative h-44 sm:h-52 w-full bg-cover bg-center overflow-hidden"
               style={{
                 backgroundImage: `url(${playerData.cardImage || 'https://media.valorant-api.com/playercards/33290610-449e-ec43-8517-578964d4b2ee/wideart.png'})`
               }}
             >
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0d121c] via-[#0d121c]/60 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0d121c]/80 via-transparent to-[#0d121c]/80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#151921] via-[#151921]/75 to-[#101318]/40" />
 
-              {/* Banner Top Bar (Claim Profile + Favorite + 1v1 VS + OBS Overlay + Live Update On) */}
-              <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+              {/* Banner Top Bar */}
+              <div className="relative z-10 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    className="px-4 py-1.5 rounded-lg bg-val-red hover:bg-red-600 text-white font-extrabold text-xs shadow-[0_0_15px_rgba(255,70,85,0.5)] transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs transition cursor-pointer"
                   >
                     {t.claimProfile}
                   </button>
@@ -498,89 +497,83 @@ export default function ValorantTracker({
                     onClick={() => onSearch(`${playerData.name}#${playerData.tag}`, region, true)}
                     disabled={isLoading}
                     title="Canlı Riot verilerini önbelleksiz yeniden çek"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-white/10 border border-white/15 text-xs font-bold text-slate-200 transition cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 text-xs font-semibold text-slate-200 transition cursor-pointer disabled:opacity-50"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 stroke-[1.5] text-[#22C55E] ${isLoading ? 'animate-spin' : ''}`} />
                     <span>{lang === 'tr' ? 'Yenile' : 'Refresh'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleToggleFavorite}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer ${
                       isPlayerFavorited
-                        ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-400'
-                        : 'bg-black/60 hover:bg-white/10 border-white/15 text-slate-200'
+                        ? 'bg-[#E5A93C]/15 border-[#E5A93C]/40 text-[#E5A93C]'
+                        : 'bg-[#101318] hover:bg-[#1C212B] border-white/10 text-slate-200'
                     }`}
                   >
-                    <Star className={`w-3.5 h-3.5 ${isPlayerFavorited ? 'fill-yellow-400 text-yellow-400' : ''}`} />
+                    <Star className={`w-3.5 h-3.5 stroke-[1.5] ${isPlayerFavorited ? 'fill-[#E5A93C] text-[#E5A93C]' : ''}`} />
                     <span>{isPlayerFavorited ? (lang === 'tr' ? 'Favoride' : 'Favorited') : (lang === 'tr' ? 'Favorile' : 'Favorite')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsCompareOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-val-red/20 border border-white/15 hover:border-val-red/50 text-xs font-bold text-white transition cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 hover:border-[#FF4655]/50 text-xs font-semibold text-white transition cursor-pointer"
                   >
-                    <Swords className="w-3.5 h-3.5 text-val-red" />
+                    <Swords className="w-3.5 h-3.5 stroke-[1.5] text-[#FF4655]" />
                     <span>{lang === 'tr' ? '1v1 Karşılaştır' : 'Compare (VS)'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsObsOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-cyan-500/20 border border-white/15 hover:border-cyan-500/50 text-xs font-bold text-slate-200 hover:text-cyan-300 transition cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 text-xs font-semibold text-slate-200 transition cursor-pointer"
                   >
-                    <Tv className="w-3.5 h-3.5 text-cyan-400" />
+                    <Tv className="w-3.5 h-3.5 stroke-[1.5] text-slate-400" />
                     <span>OBS Overlay</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleToggleMiniOverlay}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer ${
                       isMiniOverlayOpen
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                        : 'bg-black/60 hover:bg-emerald-500/20 border-white/15 hover:border-emerald-500/50 text-slate-200'
+                        ? 'bg-[#22C55E]/15 border-[#22C55E]/40 text-[#22C55E]'
+                        : 'bg-[#101318] hover:bg-[#1C212B] border-white/10 text-slate-200'
                     }`}
                   >
-                    <Zap className="w-3.5 h-3.5 text-emerald-400" />
+                    <Zap className="w-3.5 h-3.5 stroke-[1.5] text-[#22C55E]" />
                     <span>{isMiniOverlayOpen ? 'Overlay Açık' : 'Mini Overlay'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsShareCardOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-yellow-500/20 border border-white/15 hover:border-yellow-500/50 text-xs font-bold text-slate-200 hover:text-yellow-300 transition cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 text-xs font-semibold text-slate-200 transition cursor-pointer"
                   >
-                    <Award className="w-3.5 h-3.5 text-yellow-400" />
+                    <Award className="w-3.5 h-3.5 stroke-[1.5] text-[#E5A93C]" />
                     <span>PNG Kart</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsDiscordOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5865F2]/25 hover:bg-[#5865F2] border border-[#5865F2]/50 text-xs font-bold text-white transition cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 text-xs font-semibold text-slate-200 transition cursor-pointer"
                   >
-                    <Share2 className="w-3.5 h-3.5" />
+                    <Share2 className="w-3.5 h-3.5 stroke-[1.5] text-slate-400" />
                     <span>Discord</span>
                   </button>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex items-center rounded-lg bg-[#161b29]/90 border border-white/15 overflow-hidden backdrop-blur-md shadow-lg">
-                    <span className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-slate-200">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center rounded-md bg-[#101318] border border-white/10 overflow-hidden">
+                    <span className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
                       <span>{t.liveUpdateOn}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => onSearch(`${playerData.name}#${playerData.tag}`, region)}
                       title={lang === 'tr' ? 'Verileri Şimdi Yenile' : 'Refresh Live Data'}
-                      className="px-2.5 py-1.5 bg-white/5 hover:bg-val-red text-slate-300 hover:text-white border-l border-white/10 transition cursor-pointer"
+                      className="px-2 py-1.5 bg-[#151921] hover:bg-[#FF4655] text-slate-300 hover:text-white border-l border-white/10 transition cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    className="p-2 rounded-lg bg-black/60 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition"
-                  >
-                    <Share2 className="w-4 h-4" />
-                  </button>
                 </div>
               </div>
 
@@ -590,9 +583,9 @@ export default function ValorantTracker({
                   <img
                     src={playerData.avatar}
                     alt={playerData.name}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)] object-cover bg-slate-900"
+                    className="w-18 h-18 sm:w-20 sm:h-20 rounded-lg border border-white/20 object-cover bg-[#090B0E]"
                   />
-                  <span className="absolute -bottom-1 -right-1 bg-slate-950 border border-white/20 text-[10px] font-black px-2 py-0.5 rounded-full text-slate-200">
+                  <span className="absolute -bottom-1 -right-1 bg-[#101318] border border-white/15 text-[10px] font-bold px-1.5 py-0.5 rounded text-slate-200 tabular-nums">
                     {playerData.level}
                   </span>
                 </div>
@@ -1182,22 +1175,22 @@ export default function ValorantTracker({
                         visibleGroups.map((group, gIdx) => (
                           <div
                             key={gIdx}
-                            className="glass-card rounded-2xl border border-white/10 overflow-hidden shadow-lg"
+                            className="bg-[#151921] rounded-lg border border-white/[0.07] overflow-hidden"
                           >
                             {/* Date Header Strip */}
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-4 py-2.5 bg-[#0a0f18] border-b border-white/5 text-xs">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3.5 py-2 bg-[#101318] border-b border-white/[0.07] text-xs">
                               <div className="flex items-center gap-2.5">
-                                <span className="text-sm font-black text-white tracking-wide">
+                                <span className="text-xs font-bold text-white tracking-wide">
                                   {group.date}
                                 </span>
-                                <span className="bg-white/10 text-slate-300 font-bold px-1.5 py-0.5 rounded text-[11px]">
+                                <span className="bg-[#1C212B] text-slate-300 font-semibold px-1.5 py-0.5 rounded text-[11px] tabular-nums">
                                   {group.matchCount}
                                 </span>
-                                <span className="font-black text-emerald-400">
+                                <span className="font-bold text-[#22C55E] tabular-nums">
                                   {group.summary.record}
                                 </span>
                               </div>
-                              <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px] tabular-nums">
                                 <span>
                                   K/D <strong className="text-white">{group.summary.kd}</strong>
                                 </span>
@@ -1210,8 +1203,8 @@ export default function ValorantTracker({
                                   <strong
                                     className={
                                       String(group.summary.ddDelta).startsWith('+')
-                                        ? 'text-emerald-400'
-                                        : 'text-red-400'
+                                        ? 'text-[#22C55E]'
+                                        : 'text-[#EF4444]'
                                     }
                                   >
                                     {group.summary.ddDelta}
@@ -1227,17 +1220,17 @@ export default function ValorantTracker({
                             </div>
 
                             {/* Match Rows */}
-                            <div className="divide-y divide-white/5">
+                            <div className="divide-y divide-white/[0.05]">
                               {group.matches.map((m) => {
                                 const isWin = m.won;
                                 return (
                                   <div
                                     key={m.id}
                                     onClick={() => handleOpenMatchDetail(m)}
-                                    className={`p-3 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 transition-all hover:bg-white/[0.06] cursor-pointer border-l-4 ${
+                                    className={`px-3 py-2.5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 transition hover:bg-[#1C212B] cursor-pointer border-l-[3px] tabular-nums ${
                                       isWin
-                                        ? 'border-l-emerald-500 bg-[#09161a]/35'
-                                        : 'border-l-red-500 bg-[#160a0d]/35'
+                                        ? 'border-l-[#22C55E] bg-[#151921]'
+                                        : 'border-l-[#EF4444] bg-[#151921]'
                                     }`}
                                   >
                                     {/* Agent & Map & Placement */}
@@ -1245,20 +1238,20 @@ export default function ValorantTracker({
                                       <img
                                         src={m.agentIcon}
                                         alt={m.agent}
-                                        className="w-11 h-11 rounded-xl bg-slate-900 border border-white/10 object-cover flex-shrink-0"
+                                        className="w-10 h-10 rounded-md bg-[#090B0E] border border-white/10 object-cover flex-shrink-0"
                                       />
                                       <div>
                                         <div className="text-[10px] text-slate-400 font-medium">
                                           {m.timeAgo}
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5">
-                                          <span className="text-sm font-bold text-white">{m.map}</span>
+                                          <span className="text-xs font-bold text-white">{m.map}</span>
                                           {m.placement === 'MVP' ? (
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-yellow-500 text-black shadow-[0_0_8px_rgba(234,179,8,0.5)]">
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E5A93C] text-black">
                                               MVP
                                             </span>
                                           ) : (
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/10 text-slate-300">
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#101318] text-slate-300 border border-white/[0.07]">
                                               {m.placement}
                                             </span>
                                           )}

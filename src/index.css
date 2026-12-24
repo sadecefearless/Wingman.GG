@@ -5,16 +5,21 @@
 :root {
   --accent: #ff4655;
   --accent-rgb: 255, 70, 85;
+  --bg-canvas: #090b0e;
+  --bg-panel: #101318;
+  --bg-surface: #151921;
+  --bg-hover: #1c212b;
+  --border-subtle: rgba(255, 255, 255, 0.07);
 }
 
 [data-theme="cyber"] {
-  --accent: #06b6d4;
-  --accent-rgb: 6, 182, 212;
+  --accent: #ff4655;
+  --accent-rgb: 255, 70, 85;
 }
 
 [data-theme="gold"] {
-  --accent: #eab308;
-  --accent-rgb: 234, 179, 8;
+  --accent: #e5a93c;
+  --accent-rgb: 229, 169, 60;
 }
 
 @layer base {
@@ -24,13 +29,14 @@
   body {
     user-select: none;
     -webkit-user-drag: none;
-    background-color: #06080d;
-    background-image:
-      radial-gradient(ellipse 80% 45% at 50% -15%, rgba(var(--accent-rgb), 0.14), transparent 70%),
-      radial-gradient(ellipse 50% 35% at 95% 95%, rgba(56, 189, 248, 0.06), transparent 70%);
-    background-attachment: fixed;
+    background-color: #090b0e;
     color: #e2e8f0;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Custom sleek scrollbars */
@@ -39,14 +45,14 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(10, 14, 23, 0.5);
+  background: #090b0e;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(var(--accent-rgb), 0.35);
-  border-radius: 9999px;
+  background: #262c3a;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--accent-rgb), 0.65);
+  background: #363e52;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -65,34 +71,25 @@
   -webkit-app-region: no-drag;
 }
 
-/* Glow effects */
-.glow-val {
-  box-shadow: 0 0 28px -5px rgba(var(--accent-rgb), 0.42);
-}
-
-.glow-lol {
-  box-shadow: 0 0 25px -5px rgba(10, 200, 185, 0.35);
-}
-
+/* Flat crisp shadows (zero neon glow) */
+.glow-val,
+.glow-lol,
 .glow-gold {
-  box-shadow: 0 0 25px -5px rgba(200, 170, 110, 0.35);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-/* Custom glassmorphism card */
+/* Editorial matte surface card (FACEIT / VLR.gg style) */
 .glass-card {
-  background: linear-gradient(145deg, rgba(16, 22, 36, 0.82), rgba(9, 13, 22, 0.88));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #151921;
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .glass-card-hover {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .glass-card-hover:hover {
-  border-color: rgba(var(--accent-rgb), 0.35);
-  box-shadow: 0 12px 30px -12px rgba(var(--accent-rgb), 0.25);
-  transform: translateY(-2px);
+  background: #1c212b;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 /* Smooth entrance & shimmer skeleton animations */
