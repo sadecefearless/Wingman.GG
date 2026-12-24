@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getRedisConfig, getVipOrdersForUser } from './_vipHelper.js';
+import { getRedisConfig, getVipOrdersForUser, getGoogleAccount, upsertGoogleAccount, resolveVipPlan } from './_vipHelper.js';
 
 // Vercel Serverless Function: Real BOZKURT.GG License Verification, Generation & PC+Mobile Pairing Server
 // Supports:
@@ -140,77 +140,103 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, key: `BZK-${part1}-${part2}-${sig4}`, tier: cleanTier, days: expDays });
   }
 
-  // Tracker.gg / Hesap.com.tr Auto-Sync & Order Vault Recovery (by Google Email and/or HWID)
-  if (action === 'sync') {
-    const cleanHwid = String(hwid || '').trim().slice(0, 64);
+  // Google Account Login & Subscription Status (Free + Monthly + Annual, zero HWID/motherboard binding)
+  if (action === 'account-login') {
     const cleanEmail = normalizeEmail(googleEmail);
-    const cleanDeviceType = normalizeDeviceType(deviceType);
-    const clientIp = getClientIp(req);
-    const orders = await getVipOrdersForUser({ email: cleanEmail, hwid: cleanHwid });
+    if (!cleanEmail) {
+      return res.status(200).json({
+        ok: false,
+        code: 'EMAIL_REQUIRED',
+        error: 'Ücretsiz veya VIP hesaba giriş için geçerli bir Google e-posta adresi girmeniz zorunludur.'
+      });
+    }
+    const account = await upsertGoogleAccount({ email: cleanEmail, plan: 'free', tierLabel: 'Ücretsiz Hesap', source: 'login' });
+    const orders = await getVipOrdersForUser({ email: cleanEmail });
+    const now = Date.now();
+    const isPaidActive = Boolean(
+      account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now
+    );
+    return res.status(200).json({
+      ok: true,
+      valid: isPaidActive,
+      isPro: isPaidActive,
+      plan: isPaidActive ? account.plan : 'free',
+      tier: isPaidActive ? account.tierLabel : 'Ücretsiz Üyelik',
+      expiresAt: isPaidActive ? Number(account.expiresAt) : 0,
+      googleEmail: cleanEmail,
+      accountType: 'google-account',
+      orders: account?.orders?.length ? account.orders : orders,
+      message: isPaidActive
+        ? `Hoş geldin! ${account.tierLabel} üyeliğin (${cleanEmail}) aktif.`
+        : `Google hesabın (${cleanEmail}) ile Ücretsiz Üyelik başlatıldı.`
+    });
+  }
 
-    if (!orders.length) {
+  // Admin-only Direct Google Account Upgrade (zero VIP keys needed)
+  if (action === 'grant-account') {
+    const providedAdmin = String(req.headers['x-admin-secret'] || '').trim();
+    if (providedAdmin !== adminSecret) {
+      return res.status(403).json({ ok: false, error: 'Unauthorized admin request.' });
+    }
+    const cleanEmail = normalizeEmail(googleEmail);
+    if (!cleanEmail) {
+      return res.status(400).json({ ok: false, error: 'Geçerli Google e-posta adresi gerekli.' });
+    }
+    const { planId, tierLabel, days: planDays } = resolveVipPlan(tier || 'MONTHLY');
+    const finalDays = parseInt(days, 10) || planDays;
+    const account = await upsertGoogleAccount({
+      email: cleanEmail,
+      plan: planId,
+      tierLabel,
+      days: finalDays,
+      orderId: `ADM-${Date.now()}`,
+      source: 'admin-grant'
+    });
+    return res.status(200).json({
+      ok: true,
+      googleEmail: cleanEmail,
+      plan: account.plan,
+      tier: account.tierLabel,
+      expiresAt: account.expiresAt,
+      message: `${cleanEmail} hesabına ${account.tierLabel} tanımlandı.`
+    });
+  }
+
+  // Google Account Auto-Sync (Monthly / Annual Subscription + Orders by Google Email)
+  if (action === 'sync') {
+    const cleanEmail = normalizeEmail(googleEmail);
+    if (!cleanEmail) {
       return res.status(200).json({ ok: true, found: false, orders: [], activeLicense: null });
     }
 
+    const account = await getGoogleAccount(cleanEmail);
+    const orders = await getVipOrdersForUser({ email: cleanEmail });
     const now = Date.now();
-    const activeOrder = orders.find((o) => Number(o.expiresAt || 0) > now) || orders[0];
+
+    const mergedOrders = account?.orders?.length ? account.orders : orders;
     let activeLicense = null;
 
-    if (activeOrder && activeOrder.key && Number(activeOrder.expiresAt || 0) > now) {
-      const rec = await getKeyRecord(activeOrder.key);
-      const maxDevices = Math.max(1, parseInt(process.env.MAX_LICENSE_DEVICES || '2', 10) || 2);
-      const isDuo = activeOrder.key.startsWith('BZK-D');
-      const cap = isDuo ? 2 : maxDevices;
-
-      let canAutoBind = true;
-      if (rec) {
-        const alreadyHasDevice = (rec.devices || []).some((d) => d.hwid === cleanHwid);
-        const sameGoogle = cleanEmail && rec.primaryGoogleEmail && cleanEmail === rec.primaryGoogleEmail;
-        const differentGoogle = !isDuo && cleanEmail && rec.primaryGoogleEmail && cleanEmail !== rec.primaryGoogleEmail;
-        if (differentGoogle) {
-          canAutoBind = false;
-        } else if (!alreadyHasDevice) {
-          if ((rec.devices || []).length >= cap) {
-            canAutoBind = false;
-          } else if (cleanHwid && (sameGoogle || !rec.primaryHwid || rec.primaryHwid === cleanHwid)) {
-            if (!rec.primaryHwid) rec.primaryHwid = cleanHwid;
-            if (!rec.primaryGoogleEmail && cleanEmail) rec.primaryGoogleEmail = cleanEmail;
-            if (!rec.primaryIp && clientIp) rec.primaryIp = clientIp;
-            rec.devices = rec.devices || [];
-            rec.devices.push({
-              hwid: cleanHwid,
-              deviceType: cleanDeviceType,
-              ip: clientIp,
-              googleEmail: cleanEmail || rec.primaryGoogleEmail || '',
-              linkedAt: new Date().toISOString()
-            });
-            rec.updatedAt = new Date().toISOString();
-            await saveKeyRecord(activeOrder.key, rec);
-          }
-        }
-      }
-
-      if (canAutoBind) {
-        activeLicense = {
-          valid: true,
-          isPro: true,
-          tier: activeOrder.tierLabel || 'VIP',
-          days: activeOrder.days || 30,
-          expiresAt: Number(activeOrder.expiresAt),
-          key: activeOrder.key,
-          verifiedOnline: true,
-          autoSynced: true,
-          googleEmail: cleanEmail || activeOrder.email || '',
-          pairedVia: cleanEmail ? 'Otomatik Hesap Senkronizasyonu' : 'Otomatik Cihaz Senkronizasyonu',
-          message: `WINGMAN.GG ${activeOrder.tierLabel} üyeliğiniz otomatik algılandı ve aktif edildi!`
-        };
-      }
+    if (account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now) {
+      activeLicense = {
+        valid: true,
+        isPro: true,
+        plan: account.plan,
+        tier: account.tierLabel || (account.plan === 'annual' ? 'Yıllık Pro (365 Gün)' : 'Aylık VIP (30 Gün)'),
+        days: account.plan === 'annual' ? 365 : 30,
+        expiresAt: Number(account.expiresAt),
+        verifiedOnline: true,
+        autoSynced: true,
+        googleEmail: cleanEmail,
+        pairedVia: 'Google Hesabı Aboneliği',
+        message: `WINGMAN.GG ${account.tierLabel} üyeliğiniz (${cleanEmail}) aktif!`
+      };
     }
 
     return res.status(200).json({
       ok: true,
-      found: true,
-      orders,
+      found: Boolean(account || mergedOrders.length),
+      plan: activeLicense ? activeLicense.plan : 'free',
+      orders: mergedOrders,
       activeLicense
     });
   }
@@ -293,17 +319,10 @@ export default async function handler(req, res) {
     }
   }
 
-  // Cross-Device Pairing Validation (Flexible Max Devices + Mandatory Google Account + Same Wi-Fi/Google Anti-Sharing)
+  // Cross-Device Pairing Validation (Flexible Max Devices + Optional Google Account + Same Wi-Fi/Google Anti-Sharing)
   const cleanHwid = String(hwid || '').trim().slice(0, 64) || 'UNKNOWN-HWID';
   const cleanDeviceType = normalizeDeviceType(deviceType);
   const cleanEmail = normalizeEmail(googleEmail);
-  if (!cleanEmail) {
-    return res.status(200).json({
-      valid: false,
-      code: 'EMAIL_REQUIRED',
-      message: 'Lütfen VIP kodunu hesabınıza bağlamak için geçerli Google e-posta adresinizi girin (zorunlu).'
-    });
-  }
   const clientIp = getClientIp(req);
   const nowIso = new Date().toISOString();
 

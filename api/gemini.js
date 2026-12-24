@@ -13,8 +13,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { mode = 'chat', text = '', voiceName = 'Puck', statsSummary = '' } = req.body || {};
-    const cleanText = String(text || '').trim().slice(0, 600);
+    const { mode = 'chat', text = '', prompt = '', voiceName = 'Puck', statsSummary = '' } = req.body || {};
+    const cleanText = String(text || prompt || '').trim().slice(0, 2200);
     if (!cleanText) return res.status(400).json({ error: 'Text is required.' });
 
     if (mode === 'tts') {
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: `Enerjik, samimi ve canlı bir Türk e-spor koçu gibi doğal tonlamayla oku: ${cleanText}` }] }],
+            contents: [{ parts: [{ text: `Enerjik, samimi ve canlı bir Türk e-spor koçu gibi doğal tonlamayla oku: ${cleanText.slice(0, 600)}` }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
@@ -38,7 +38,12 @@ export default async function handler(req, res) {
       return res.status(upstream.status).json(data);
     }
 
-    // Default: Gemini 2.5 Flash Esports Coach Chat
+    const systemInstruction =
+      mode === 'match_analysis'
+        ? cleanText
+        : `Sen WINGMAN.GG'nin samimi, enerjik e-spor koçusun ("kanka" diye hitap et, kısa ve net 2-3 cümle taktik ver). Oyuncu verisi: [${String(statsSummary).slice(0, 500)}]. Oyuncunun sorusu: ${cleanText}`;
+
+    // Gemini 2.5 Flash Esports Coach / Match Analyst
     const upstream = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
@@ -47,18 +52,15 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           contents: [
             {
-              parts: [
-                {
-                  text: `Sen WINGMAN.GG'nin samimi, enerjik e-spor koçusun ("kanka" diye hitap et, kısa ve net 2-3 cümle taktik ver). Oyuncu verisi: [${String(statsSummary).slice(0, 400)}]. Oyuncunun sorusu: ${cleanText}`
-                }
-              ]
+              parts: [{ text: systemInstruction }]
             }
           ]
         })
       }
     );
     const data = await upstream.json();
-    return res.status(upstream.status).json(data);
+    const extractedText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return res.status(upstream.status).json({ ...data, text: extractedText });
   } catch (err) {
     return res.status(502).json({ error: 'Gemini proxy request failed.' });
   }

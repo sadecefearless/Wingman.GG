@@ -29,26 +29,18 @@ export const APP_CONFIG = {
   SHOPIER_URL: (import.meta.env.VITE_SHOPIER_URL || 'https://www.shopier.com/wingmangg').trim(),
   SHOPIER_PLAN_URLS: {
     monthly: (import.meta.env.VITE_SHOPIER_MONTHLY_URL || '').trim(),
-    duo: (import.meta.env.VITE_SHOPIER_DUO_URL || '').trim(),
-    quarterly: (import.meta.env.VITE_SHOPIER_QUARTERLY_URL || '').trim(),
-    semiannual: (import.meta.env.VITE_SHOPIER_SEMIANNUAL_URL || '').trim(),
-    annual: (import.meta.env.VITE_SHOPIER_ANNUAL_URL || '').trim(),
-    lifetime: (import.meta.env.VITE_SHOPIER_LIFETIME_URL || '').trim()
+    annual: (import.meta.env.VITE_SHOPIER_ANNUAL_URL || '').trim()
   },
   SHOPIER_USD_PLAN_URLS: {
     monthly: (import.meta.env.VITE_SHOPIER_USD_MONTHLY_URL || '').trim(),
-    duo: (import.meta.env.VITE_SHOPIER_USD_DUO_URL || '').trim(),
-    quarterly: (import.meta.env.VITE_SHOPIER_USD_QUARTERLY_URL || '').trim(),
-    semiannual: (import.meta.env.VITE_SHOPIER_USD_SEMIANNUAL_URL || '').trim(),
-    annual: (import.meta.env.VITE_SHOPIER_USD_ANNUAL_URL || '').trim(),
-    lifetime: (import.meta.env.VITE_SHOPIER_USD_LIFETIME_URL || '').trim()
+    annual: (import.meta.env.VITE_SHOPIER_USD_ANNUAL_URL || '').trim()
   },
   ITEMSATS_URL: (import.meta.env.VITE_ITEMSATS_URL || '').trim(),
   PAYTR_ENABLED: false
 };
 
-export function resolveCheckoutUrl(planId = 'monthly', lang = 'tr', email = '', hwid = '') {
-  const key = String(planId || 'monthly').toLowerCase();
+export function resolveCheckoutUrl(planId = 'monthly', lang = 'tr', email = '') {
+  const key = String(planId || 'monthly').toLowerCase().includes('annual') ? 'annual' : 'monthly';
   if (lang === 'en') {
     const usdSpecific = APP_CONFIG.SHOPIER_USD_PLAN_URLS?.[key];
     if (usdSpecific) return usdSpecific;
@@ -63,10 +55,6 @@ export function resolveCheckoutUrl(planId = 'monthly', lang = 'tr', email = '', 
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     params.set('email', cleanEmail);
-  }
-  const cleanHwid = String(hwid || '').trim().slice(0, 64);
-  if (cleanHwid) {
-    params.set('hwid', cleanHwid);
   }
   return `${backend}/api/shopier-checkout?${params.toString()}`;
 }

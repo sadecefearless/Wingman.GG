@@ -59,15 +59,15 @@ export default function Sidebar({
     { id: 'leaderboard', label: 'Canlı Lider Tablosu', icon: Trophy },
   ];
 
-  // VIP Exclusive Premium Features (AI Koç 3 günlük ücretsiz denemeyle herkese açılabilir)
+  // VIP Exclusive Premium Features
   const valorantVipItems = [
-    { id: 'aicoach', label: 'AI Espor Koçu', icon: Bot, badge: '3G DENEME', isVip: true },
+    { id: 'aicoach', label: 'AI Espor Koçu', icon: Bot, badge: 'AI KOÇ', isVip: true },
     { id: 'lineups', label: 'VIP Lineup Rehberi', icon: Compass, badge: 'VIP', isVip: true },
   ];
 
   const lolMenuItems = [
     { id: 'overview', label: 'Sihirdar Profili', icon: User },
-    { id: 'aicoach', label: 'AI Koçu & Draft Seçimi', icon: Bot, badge: '3G DENEME' },
+    { id: 'aicoach', label: 'AI Koçu & Draft Seçimi', icon: Bot, badge: 'AI KOÇ' },
     { id: 'live', label: 'Canlı Oyun Dedektifi', icon: Radar, badge: 'CANLI' },
     { id: 'history', label: 'Maç Geçmişi', icon: History },
     { id: 'tierlist', label: 'Şampiyon Tier List', icon: Flame },

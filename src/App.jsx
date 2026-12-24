@@ -358,41 +358,22 @@ export default function App() {
     }
   }, [activeView, activeGame, valPlayer, lolPlayer]);
 
-  // Initialize license (with automatic 3-Day Full PC VIP Trial -> Free Tier + VIP Prompt on expiry)
+  // Initialize Google Account membership (Free requires Google Email; zero HWID/motherboard trial)
   useEffect(() => {
-    const { license: initLic, shouldPromptTrialExpired } = getInitialLicenseState();
+    const { license: initLic, needsEmailLogin } = getInitialLicenseState();
     setLicense(initLic);
-    if (shouldPromptTrialExpired) {
+    if (needsEmailLogin) {
       setTrialExpiredNotice(true);
       setIsUpgradeModalOpen(true);
-    }
-    // Tracker.gg-style silent account/device VIP sync (auto-unlocks paid orders even if checkout tab was closed)
-    if (!initLic?.isPro || initLic?.isTrial) {
+    } else {
       syncVipOrdersOnline().then((res) => {
         if (res?.activeLicense?.valid) {
           setLicense(res.activeLicense);
-          setTrialExpiredNotice(false);
-          setIsUpgradeModalOpen(false);
         }
       });
     }
     getLiveValorantLobby().then(setLiveLobby);
   }, []);
-
-  // Live 60s watcher: when the 3-day PC VIP trial expires while app is open, drop to Free Tier and ask for VIP code
-  useEffect(() => {
-    if (!license?.isTrial || !license?.trialExpiresAt) return;
-    const timer = setInterval(() => {
-      if (Date.now() >= license.trialExpiresAt) {
-        setLicense(getFreeTierInfo(true));
-        setTrialExpiredNotice(true);
-        setIsUpgradeModalOpen(true);
-      } else {
-        setTrialTick((t) => t + 1);
-      }
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [license?.isTrial, license?.trialExpiresAt]);
 
   const profileCacheRef = React.useRef({ val: {}, lol: {} });
 
@@ -591,25 +572,18 @@ export default function App() {
         }}
       />
 
-      {/* Active 3-Day PC VIP Trial Countdown Strip */}
-      {license?.isTrial && license?.trialExpiresAt && (
-        <div
-          key={trialTick}
-          className="px-4 py-1.5 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border-b border-amber-500/25 flex flex-wrap items-center justify-center gap-3 text-[11px] text-amber-200"
-        >
+      {/* Google Account Prompt Strip if not signed in yet */}
+      {!license?.googleEmail && (
+        <div className="px-4 py-1.5 bg-gradient-to-r from-cyan-500/15 via-blue-500/10 to-cyan-500/15 border-b border-cyan-500/25 flex flex-wrap items-center justify-center gap-3 text-[11px] text-cyan-200">
           <span>
-            🎁 <strong className="text-amber-300">PC 3 Günlük Komple VIP Deneme Aktif</strong> • Kalan süre:{' '}
-            <strong className="text-white font-mono">{formatRemainingTrial(license.trialExpiresAt)}</strong>
+            📧 <strong className="text-cyan-300">Google Hesabınızla Giriş Yapın</strong> (Ücretsiz veya Aylık/Yıllık VIP — Anakart kilidi yok)
           </span>
           <button
             type="button"
-            onClick={() => {
-              setTrialExpiredNotice(false);
-              setIsUpgradeModalOpen(true);
-            }}
-            className="px-2.5 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-[10px] transition"
+            onClick={() => setIsUpgradeModalOpen(true)}
+            className="px-2.5 py-0.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-black font-extrabold text-[10px] transition cursor-pointer"
           >
-            VIP Kodu Gir
+            Google ile Giriş Yap
           </button>
         </div>
       )}
@@ -691,7 +665,13 @@ export default function App() {
         <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-gradient-to-b from-[#090d15] via-[#07090e] to-[#04060a]">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
-              <ValorantMapsView />
+              <ValorantMapsView
+                onOpenLineups={() => {
+                  setActiveView('game');
+                  setActiveGame('valorant');
+                  setActiveTab('lineups');
+                }}
+              />
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -878,19 +858,18 @@ export default function App() {
           <LicenseGate
             isModal={true}
             lang={lang}
-            trialExpiredNotice={trialExpiredNotice}
+            requireEmail={!license?.googleEmail}
             onActivate={(lic) => {
               setTrialExpiredNotice(false);
-              markTrialExpiredPrompted();
               handleActivatePro(lic);
             }}
-            onSkipToFree={() => {
-              markTrialExpiredPrompted();
+            onSkipToFree={(freeLic) => {
+              if (freeLic) setLicense(freeLic);
               setTrialExpiredNotice(false);
               setIsUpgradeModalOpen(false);
             }}
             onClose={() => {
-              if (trialExpiredNotice) markTrialExpiredPrompted();
+              if (!license?.googleEmail) return;
               setTrialExpiredNotice(false);
               setIsUpgradeModalOpen(false);
             }}

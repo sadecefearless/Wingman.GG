@@ -10,11 +10,7 @@ import { getRedisConfig, resolveVipPlan, generateBzkKey, sendVipLicenseEmail, re
 
 const PLAN_PRICES_KURUS = {
   monthly: { amount: 7000, tryStr: '70.00', usdStr: '4.99', label: 'WINGMAN.GG Aylik VIP (30 Gun)', labelEn: 'WINGMAN.GG Monthly VIP (30 Days)' },
-  duo: { amount: 11000, tryStr: '110.00', usdStr: '7.99', label: 'WINGMAN.GG Duo 2 Arkadas VIP (30 Gun)', labelEn: 'WINGMAN.GG Duo 2 Friends VIP (30 Days)' },
-  quarterly: { amount: 17000, tryStr: '170.00', usdStr: '11.99', label: 'WINGMAN.GG 3 Aylik Sezon VIP (90 Gun)', labelEn: 'WINGMAN.GG 3-Month Season VIP (90 Days)' },
-  semiannual: { amount: 21000, tryStr: '210.00', usdStr: '17.99', label: 'WINGMAN.GG 6 Aylik VIP (180 Gun)', labelEn: 'WINGMAN.GG 6-Month Pro VIP (180 Days)' },
-  annual: { amount: 29000, tryStr: '290.00', usdStr: '24.99', label: 'WINGMAN.GG Yillik Pro VIP (365 Gun)', labelEn: 'WINGMAN.GG Annual Pro VIP (365 Days)' },
-  lifetime: { amount: 49000, tryStr: '490.00', usdStr: '49.99', label: 'WINGMAN.GG Omur Boyu VIP', labelEn: 'WINGMAN.GG Lifetime King VIP' }
+  annual: { amount: 29000, tryStr: '290.00', usdStr: '24.99', label: 'WINGMAN.GG Yillik Pro VIP (365 Gun)', labelEn: 'WINGMAN.GG Annual Pro VIP (365 Days)' }
 };
 
 const memPendingOrders = globalThis.__wingmanPendingOrders || (globalThis.__wingmanPendingOrders = {});
@@ -238,37 +234,32 @@ async function handlePaytrCallback(req, res) {
 
   if (status === 'success') {
     const amountNum = parseInt(totalAmount, 10) || 0;
-    let planHint = 'MONTHLY';
-    if (amountNum >= 40000) planHint = 'LIFETIME';
-    else if (amountNum >= 25000) planHint = 'ANNUAL';
-    else if (amountNum >= 19500) planHint = 'SEMIANNUAL';
-    else if (amountNum >= 14500) planHint = 'QUARTERLY';
-    else if (amountNum >= 9500) planHint = 'DUO';
+    const planHint = amountNum >= 20000 ? 'ANNUAL' : 'MONTHLY';
 
-    const { tierChar, tierLabel, days } = resolveVipPlan(planHint);
-    const key = generateBzkKey(tierChar);
+    const { tierChar, planId, tierLabel, days } = resolveVipPlan(planHint);
+    const orderKey = `GOOGLE-${merchantOid}`;
     const customerEmail = String(body.email || '').trim().toLowerCase();
     await recordPaidVipOrder({
       orderId: merchantOid,
-      planId: planHint.toLowerCase(),
+      planId,
       tierLabel,
       days,
-      key,
+      key: orderKey,
       email: customerEmail,
       priceText: `${(amountNum / 100).toFixed(2)} TL`,
       source: 'paytr'
     });
-    if (customerEmail) await sendVipLicenseEmail({ customerEmail, key, tierLabel });
+    if (customerEmail) await sendVipLicenseEmail({ customerEmail, key: orderKey, tierLabel });
   }
 
   res.setHeader('Content-Type', 'text/plain');
   return res.status(200).send('OK');
 }
 
-function renderShopierResultHtml({ ok, title, subtitle, key, tierLabel, appOrigin }) {
-  const safeKey = escapeHtmlAttr(key || '');
-  const returnUrl = key
-    ? `${appOrigin}/?view=premium&key=${encodeURIComponent(key)}`
+function renderShopierResultHtml({ ok, title, subtitle, email = '', tierLabel = '', appOrigin = '' }) {
+  const safeEmail = escapeHtmlAttr(email || '');
+  const returnUrl = safeEmail
+    ? `${appOrigin}/?view=premium&email=${encodeURIComponent(email)}`
     : `${appOrigin}/?view=premium`;
   return `<!doctype html>
 <html lang="tr">
@@ -297,46 +288,72 @@ function renderShopierResultHtml({ ok, title, subtitle, key, tierLabel, appOrigi
       }
       h1 { margin: 14px 0 8px; font-size: 24px; }
       p { margin: 0 0 18px; color: #94a3b8; font-size: 14px; line-height: 1.5; }
-      .keybox {
-        padding: 16px; border-radius: 16px; margin-bottom: 18px;
-        background: rgba(234, 179, 8, 0.08); border: 1px dashed rgba(234, 179, 8, 0.5);
-        font-family: Consolas, monospace; font-size: 18px; font-weight: 800; color: #facc15;
-        word-break: break-all;
+      .emailbox {
+        padding: 14px; border-radius: 16px; margin-bottom: 18px;
+        background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);
+        font-size: 15px; font-weight: 800; color: #34d399; word-break: break-all;
       }
-      .actions { display: flex; flex-direction: column; gap: 10px; }
       .btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
         padding: 13px 18px; border-radius: 14px; font-size: 14px; font-weight: 800;
         cursor: pointer; text-decoration: none; border: none;
+        background: linear-gradient(90deg, #eab308, #d97706); color: #000;
       }
-      .btn-gold { background: linear-gradient(90deg, #eab308, #d97706); color: #000; }
-      .btn-sub { background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.12); }
     </style>
   </head>
   <body>
     <div class="card">
-      <div class="badge">${ok ? '✅ Ödeme Onaylandı • Otomatik Tanımlandı' : '❌ İşlem Tamamlanmadı'}</div>
+      <div class="badge">${ok ? '✅ Ödeme Onaylandı • Google Hesabına Tanımlandı' : '❌ İşlem Tamamlanmadı'}</div>
       <h1>${escapeHtmlAttr(title)}</h1>
       <p>${escapeHtmlAttr(subtitle)}${tierLabel ? ` (${escapeHtmlAttr(tierLabel)})` : ''}</p>
-      ${safeKey ? `<div class="keybox" id="vipKey">${safeKey}</div>` : ''}
-      ${safeKey ? `<p style="font-size:12px;color:#34d399;margin-top:-8px;">🛡️ Bu sayfayı kapatsan bile VIP üyeliğin cihazına / e-postana otomatik bağlandı.</p>` : ''}
-      <div class="actions">
-        ${safeKey ? `<button class="btn btn-sub" onclick="navigator.clipboard.writeText(document.getElementById('vipKey').innerText); this.innerText='✅ Kopyalandı!'">📋 Lisans Kodunu Kopyala</button>` : ''}
-        <a class="btn btn-gold" href="${escapeHtmlAttr(returnUrl)}">${safeKey ? '⚡ WINGMAN.GG\'ye Dön ve VIP Aktif Et' : '← Paketlere Geri Dön'}</a>
-      </div>
+      ${safeEmail ? `<div class="emailbox">📧 ${safeEmail}</div>` : ''}
+      <a class="btn" href="${escapeHtmlAttr(returnUrl)}">${ok ? '⚡ WINGMAN.GG\'ye Dön (VIP Otomatik Açılır)' : '← Paketlere Geri Dön'}</a>
     </div>
   </body>
 </html>`;
 }
 
 async function handleShopierCheckout(req, res) {
-  const planKey = String(req.query?.plan || req.body?.plan || 'monthly').toLowerCase();
+  const planKeyRaw = String(req.query?.plan || req.body?.plan || 'monthly').toLowerCase();
+  const planKey = planKeyRaw.includes('annual') ? 'annual' : 'monthly';
   const lang = String(req.query?.lang || req.body?.lang || 'tr').toLowerCase() === 'en' ? 'en' : 'tr';
   const buyerEmailRaw = String(req.query?.email || req.body?.email || '').trim().toLowerCase();
-  const buyerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmailRaw) ? buyerEmailRaw : 'vip-musteri@wingman.gg';
-  const clientHwid = String(req.query?.hwid || req.body?.hwid || '').trim().slice(0, 64);
-  const clientIp = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim();
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmailRaw);
   const planCfg = PLAN_PRICES_KURUS[planKey] || PLAN_PRICES_KURUS.monthly;
+
+  // Google account email is required so VIP activates directly on that Google account (zero license codes)
+  if (!isValidEmail) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(`<!doctype html>
+<html lang="${lang}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Google Hesabını Bağla • WINGMAN.GG</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #07090e; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+      .box { width: 100%; max-width: 420px; padding: 26px; border-radius: 22px; background: #0d121c; border: 1px solid rgba(255,255,255,0.12); }
+      h2 { margin: 0 0 8px; font-size: 20px; }
+      p { margin: 0 0 16px; color: #94a3b8; font-size: 13px; line-height: 1.5; }
+      input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: #06080e; border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 14px; margin-bottom: 12px; }
+      button { width: 100%; padding: 13px; border-radius: 12px; border: none; background: linear-gradient(90deg, #2563eb, #4f46e5); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <form class="box" method="GET" action="/api/shopier-checkout">
+      <input type="hidden" name="plan" value="${escapeHtmlAttr(planKey)}" />
+      <input type="hidden" name="lang" value="${escapeHtmlAttr(lang)}" />
+      <h2>${lang === 'en' ? 'Enter Your Google Account' : 'Google Hesabınızı Girin'}</h2>
+      <p>${lang === 'en' ? 'Your VIP subscription is linked directly to this Google account (no license codes).' : 'Satın alacağınız VIP üyelik doğrudan bu Google hesabınıza tanımlanır (kod gerektirmez).'}</p>
+      <input type="email" name="email" required placeholder="adiniz@gmail.com" autofocus />
+      <button type="submit">${lang === 'en' ? 'Continue to Shopier Payment →' : 'Shopier Kart Ödemesine Geç →'}</button>
+    </form>
+  </body>
+</html>`);
+  }
+
+  const buyerEmail = buyerEmailRaw;
+  const clientIp = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim();
 
   const shopierApiKey = (process.env.SHOPIER_API_KEY || '').trim();
   const shopierApiSecret = (process.env.SHOPIER_API_SECRET || '').trim();
@@ -362,8 +379,7 @@ async function handleShopierCheckout(req, res) {
     await savePendingOrder(orderId, {
       planId: planKey,
       lang,
-      email: buyerEmailRaw || '',
-      hwid: clientHwid,
+      email: buyerEmail,
       ip: clientIp,
       totalOrderValue,
       currency,
@@ -511,27 +527,21 @@ async function handleShopierCallback(req, res) {
         renderShopierResultHtml({
           ok: false,
           title: 'Ödeme İptal Edildi veya Başarısız',
-          subtitle: 'Kart işlemi tamamlanmadığı için VIP kodu oluşturulmadı.',
-          key: '',
+          subtitle: 'Kart işlemi tamamlanmadığı için üyelik aktif edilmedi.',
+          email: '',
           tierLabel: '',
           appOrigin
         })
       );
     }
 
-    const planId = String(pendingOrder?.planId || 'monthly').toLowerCase();
-    const { tierChar, tierLabel, days } = resolveVipPlan(planId);
-    const tierCfg = STOCK_POOL_TIERS.find((t) => t.id === planId || t.tierChar === tierChar) || STOCK_POOL_TIERS[0];
+    const planId = String(pendingOrder?.planId || 'monthly').toLowerCase().includes('annual') ? 'annual' : 'monthly';
+    const { tierLabel, days } = resolveVipPlan(planId);
+    const tierCfg = STOCK_POOL_TIERS.find((t) => t.id === planId) || STOCK_POOL_TIERS[0];
+    const buyerEmail = String(pendingOrder?.email || body.email || '').trim().toLowerCase();
 
-    let key = pendingOrder?.fulfilledKey || '';
-    if (!key) {
-      const { keys } = await ensureAndReplenishTier(tierCfg, 1, TARGET_POOL_SIZE, false);
-      key = keys.shift() || generateBzkKey(tierChar);
-      await savePoolKeys(tierCfg.id, keys);
-      const afterPool = await ensureAndReplenishTier(tierCfg, MIN_POOL_THRESHOLD, TARGET_POOL_SIZE, true);
-
-      const buyerEmail = String(pendingOrder?.email || body.email || '').trim().toLowerCase();
-      const buyerHwid = String(pendingOrder?.hwid || '').trim().slice(0, 64);
+    if (!pendingOrder?.fulfilledKey) {
+      const orderRef = `GOOGLE-${orderId}`;
       const buyerIp = String(pendingOrder?.ip || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
       const priceText = pendingOrder
         ? `${pendingOrder.totalOrderValue} ${pendingOrder.currency === '1' ? 'USD' : 'TL'}`
@@ -543,27 +553,26 @@ async function handleShopierCallback(req, res) {
         planId,
         tierLabel,
         days,
-        key,
+        key: orderRef,
         email: buyerEmail,
-        hwid: buyerHwid,
         ip: buyerIp,
         priceText,
         source: 'shopier-direct'
       });
 
       if (pendingOrder) {
-        await savePendingOrder(orderId, { ...pendingOrder, fulfilledKey: key, paymentId });
+        await savePendingOrder(orderId, { ...pendingOrder, fulfilledKey: orderRef, paymentId });
       }
-      const emailSent = buyerEmail ? await sendVipLicenseEmail({ customerEmail: buyerEmail, key, tierLabel }) : false;
+      const emailSent = buyerEmail ? await sendVipLicenseEmail({ customerEmail: buyerEmail, key: orderRef, tierLabel }) : false;
 
-      const saleText = `🎉 YENİ SHOPİER DİREKT ÖDEME!\n• Paket: ${tierLabel}\n• Sipariş No: ${orderId}${paymentId ? ` (#${paymentId})` : ''}\n• Alıcı: ${buyerEmail || 'Site üzeri teslim'}\n• Teslim Edilen Kod: ${key}\n• Otomatik Mail: ${emailSent ? '✅ Gönderildi' : 'ℹ️ Ekranda gösterildi'}\n• Kalan Havuz Stoğu: ${afterPool.keys.length}`;
+      const saleText = `🎉 YENİ GOOGLE HESABI VIP ÜYELİĞİ!\n• Paket: ${tierLabel}\n• Google Hesabı: ${buyerEmail || 'Belirtilmedi'}\n• Sipariş No: ${orderId}${paymentId ? ` (#${paymentId})` : ''}\n• Bilgilendirme Maili: ${emailSent ? '✅ Gönderildi' : 'ℹ️ Site üzeri aktif'}`;
       await sendLowStockAlert({
         tierCfg,
-        countBefore: afterPool.keys.length,
-        countAfter: afterPool.keys.length,
+        countBefore: 99,
+        countAfter: 99,
         added: 0,
         customText: saleText,
-        customTitle: '🎉 Yeni Shopier Direkt VIP Satışı!'
+        customTitle: '🎉 Yeni Google VIP Üyelik Satışı!'
       });
     }
 
@@ -571,9 +580,9 @@ async function handleShopierCallback(req, res) {
     return res.status(200).send(
       renderShopierResultHtml({
         ok: true,
-        title: 'VIP Lisans Kodun Hazır!',
-        subtitle: 'Aşağıdaki kodu kopyalayıp WINGMAN.GG Premium sayfasında aktif edebilirsin.',
-        key,
+        title: 'VIP Üyeliğin Aktif Edildi!',
+        subtitle: 'Kod girmene gerek yok! Bu Google hesabınla WINGMAN.GG uygulamasına girdiğin an VIP açılır.',
+        email: buyerEmail,
         tierLabel,
         appOrigin
       })
@@ -613,43 +622,33 @@ async function handleShopierCallback(req, res) {
     const priceVal = parseFloat(decodedJson?.price || decodedJson?.total_order_value || '0') || 0;
 
     let planHint = rawName;
-    if (!planHint || (!/duo|arkadaş|arkadas|quarter|3\s*ay|semi|6\s*ay|month|ayl|annual|yıl|year|lifetime|sınırsız|week|hafta/i.test(planHint) && priceVal > 0)) {
-      if (priceVal <= 90) planHint = 'MONTHLY';
-      else if (priceVal <= 140) planHint = 'DUO';
-      else if (priceVal <= 190) planHint = 'QUARTERLY';
-      else if (priceVal <= 250) planHint = 'SEMIANNUAL';
-      else if (priceVal <= 390) planHint = 'ANNUAL';
-      else planHint = 'LIFETIME';
+    if (!planHint || (!/month|ayl|annual|yıl|year/i.test(planHint) && priceVal > 0)) {
+      planHint = priceVal >= 200 ? 'ANNUAL' : 'MONTHLY';
     }
 
-    const { tierChar, tierLabel, days } = resolveVipPlan(planHint);
-    const tierCfg = STOCK_POOL_TIERS.find((t) => t.tierChar === tierChar) || STOCK_POOL_TIERS[1];
-
-    // Pull key from auto-replenishing Redis pool (alerts & refills at <25)
-    const { keys } = await ensureAndReplenishTier(tierCfg, 1, TARGET_POOL_SIZE, false);
-    const key = keys.shift() || generateBzkKey(tierChar);
-    await savePoolKeys(tierCfg.id, keys);
-    const afterPool = await ensureAndReplenishTier(tierCfg, MIN_POOL_THRESHOLD, TARGET_POOL_SIZE, true);
+    const { planId, tierLabel, days } = resolveVipPlan(planHint);
+    const tierCfg = STOCK_POOL_TIERS.find((t) => t.id === planId) || STOCK_POOL_TIERS[0];
+    const orderIdOsb = String(decodedJson?.orderid || decodedJson?.platform_order_id || `OSB-${Date.now()}`);
 
     await recordPaidVipOrder({
-      orderId: String(decodedJson?.orderid || decodedJson?.platform_order_id || `OSB-${Date.now()}`),
-      planId: tierCfg.id,
+      orderId: orderIdOsb,
+      planId,
       tierLabel,
       days,
-      key,
+      key: `GOOGLE-${orderIdOsb}`,
       email: customerEmail,
       priceText: priceVal > 0 ? `${priceVal} TL` : '',
       source: 'shopier-osb'
     });
 
-    const emailSent = await sendVipLicenseEmail({ customerEmail, key, tierLabel });
+    const emailSent = await sendVipLicenseEmail({ customerEmail, key: `GOOGLE-${orderIdOsb}`, tierLabel });
 
     // Notify admin via Discord + Telegram immediately on sale
-    const saleText = `🎉 YENİ SHOPİER VIP SATIŞI!\n• Paket: ${tierLabel}\n• Alıcı: ${customerEmail || 'Belirtilmedi'}\n• Teslim Edilen Kod: ${key}\n• Otomatik Mail: ${emailSent ? '✅ Gönderildi' : '❌ RESEND_API_KEY yok (elle gönder)'}\n• Kalan Havuz Stoğu: ${afterPool.keys.length}`;
+    const saleText = `🎉 YENİ SHOPİER VIP ÜYELİĞİ!\n• Paket: ${tierLabel}\n• Google Hesabı: ${customerEmail || 'Belirtilmedi'}\n• Otomatik Mail: ${emailSent ? '✅ Gönderildi' : 'ℹ️ Hesaba bağlandı'}`;
     await sendLowStockAlert({
       tierCfg,
-      countBefore: afterPool.keys.length,
-      countAfter: afterPool.keys.length,
+      countBefore: 99,
+      countAfter: 99,
       added: 0,
       customText: saleText,
       customTitle: '🎉 Yeni Shopier VIP Satışı!'
@@ -664,11 +663,7 @@ async function handleShopierCallback(req, res) {
 
 const STOCK_POOL_TIERS = [
   { id: 'monthly', tierChar: 'M', label: 'Aylık VIP (30 Gün)' },
-  { id: 'duo', tierChar: 'D', label: 'Duo / 2 Arkadaş VIP (30 Gün)' },
-  { id: 'quarterly', tierChar: 'Q', label: '3 Aylık Sezonluk VIP (90 Gün)' },
-  { id: 'semiannual', tierChar: 'S', label: '6 Aylık VIP (180 Gün)' },
-  { id: 'annual', tierChar: 'Y', label: 'Yıllık Pro (365 Gün)' },
-  { id: 'lifetime', tierChar: 'V', label: 'VIP Sınırsız (Ömür Boyu)' }
+  { id: 'annual', tierChar: 'Y', label: 'Yıllık Pro (365 Gün)' }
 ];
 const MIN_POOL_THRESHOLD = 25;
 const TARGET_POOL_SIZE = 100;

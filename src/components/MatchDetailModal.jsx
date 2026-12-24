@@ -117,31 +117,75 @@ export default function MatchDetailModal({ isOpen, onClose, match, onSelectPlaye
     if (isAiLoading) return;
     setIsAiLoading(true);
     setAiAnalysis('');
-    const me = [...(details.teamA || []), ...(details.teamB || [])].find((p) => p.isMe) || {};
-    const prompt = `Valorant ${details.map} haritasında (${details.mode}, skor ${details.teamAScore}:${details.teamBScore}) ${me.agent || match?.agent || 'Ajan'} ile ${me.k ?? match?.kills ?? 0}/${me.d ?? match?.deaths ?? 0}/${me.a ?? match?.assists ?? 0}, ACS ${me.acs ?? match?.acs ?? 0}, HS %${me.hs ?? match?.hs ?? 0}, FK ${me.fk ?? 0}, FD ${me.fd ?? 0}, DDΔ ${me.dd ?? match?.ddDelta ?? 0} oynayan oyuncuya 3 kısa Türkçe koçluk maddesi yaz: 1) Bu maçta neyi doğru yaptı, 2) Kaybedilen düello/ilk ölüm hatası, 3) Bir sonraki maç için net aksiyon. Max 75 kelime.`;
+    const allPlayers = [...(details.teamA || []), ...(details.teamB || [])];
+    const me = allPlayers.find((p) => p.isMe) || {};
+    const myTeam = (details.teamA || []).some((p) => p.isMe) ? details.teamA || [] : details.teamB || [];
+    const sortedByAcs = [...myTeam].sort((a, b) => (b.acs || 0) - (a.acs || 0));
+    const teamRankIdx = sortedByAcs.findIndex((p) => p.isMe) + 1;
+
+    const k = me.k ?? match?.kills ?? 0;
+    const d = me.d ?? match?.deaths ?? 0;
+    const a = me.a ?? match?.assists ?? 0;
+    const acs = me.acs ?? match?.acs ?? 0;
+    const adr = me.adr ?? match?.adr ?? 0;
+    const hs = me.hs ?? match?.hs ?? 0;
+    const kast = me.kast ?? match?.kast ?? 70;
+    const fk = me.fk ?? 0;
+    const fd = me.fd ?? 0;
+    const dd = me.dd ?? match?.ddDelta ?? 0;
+    const mk = me.mk ?? 0;
+
+    const topWeapon = (details.weapons || []).slice().sort((x, y) => (y.kills || 0) - (x.kills || 0))[0];
+    const atkRounds = (details.rounds || []).filter((r) => r.num <= 12);
+    const defRounds = (details.rounds || []).filter((r) => r.num > 12);
+    const myTeamTag = (details.teamA || []).some((p) => p.isMe) ? 'A' : 'B';
+    const firstHalfWins = atkRounds.filter((r) => r.winner === myTeamTag).length;
+    const secondHalfWins = defRounds.filter((r) => r.winner === myTeamTag).length;
+
+    const prompt = `Sen WINGMAN.GG'nin profesyonel Valorant & E-spor Baş Analistisin ("kanka" diye samimi hitap et). Aşağıdaki GERÇEK maç istatistiklerini 4 net başlıkta derinlemesine analiz et (maksimum 180 kelime):
+- Harita & Mod: ${details.map} (${details.mode}, Skor ${details.teamAScore}:${details.teamBScore}, Lobi Avg Rank: ${details.avgRank})
+- Ajan & Skor: ${me.agent || match?.agent || 'Ajan'} • ${k}/${d}/${a} • Takım İçi ACS Sırası: ${teamRankIdx || 1}/${myTeam.length || 5}
+- Temel Metrikler: ACS ${acs}, ADR ${adr}, HS %${hs}, KAST %${kast}, Çoklu Kill (MK) ${mk}
+- Açılış Düelloları & Hasar Farkı: İlk Skor (FK) ${fk}, İlk Ölüm (FD) ${fd}, Tur Başı Hasar Farkı (DDΔ) ${dd > 0 ? `+${dd}` : dd}
+- Devre Performansı: İlk Yarı ${firstHalfWins}/${atkRounds.length || 12} tur, İkinci Yarı ${secondHalfWins}/${defRounds.length || 0} tur${topWeapon ? ` • En Çok Kill Alınan Silah: ${topWeapon.name} (${topWeapon.kills} kill, %${topWeapon.hs || hs} HS)` : ''}
+
+İstenen 4 başlık:
+1️⃣ **Genel Tempo & Skor Etkisi** (ACS/KAST/DDΔ ve devre farkı)
+2️⃣ **Açılış Düellosu (FK/FD) & Hayatta Kalma** (İlk ölüm hatası varsa neyi değiştirmeli)
+3️⃣ **Aim, HS% & Silah Tercihi** (${topWeapon ? topWeapon.name : 'Tüfek'} verimliliği ve çapraz ateş önerisi)
+4️⃣ **Bir Sonraki Maç Net Aksiyon Planı** (${details.map} özelinde 2 somut görev)`;
+
+    const buildStructuredFallback = () => {
+      const fkDiff = fk - fd;
+      const kdRatio = d > 0 ? (k / d).toFixed(2) : String(k);
+      return (
+        `1️⃣ **Genel Tempo & Skor Etkisi**\n` +
+        `${details.map} haritasında ${me.agent || match?.agent || 'ajanınla'} **${k}/${d}/${a} (${kdRatio} K/D)**, **${acs} ACS**, **%${kast} KAST** ve takım içinde **#${teamRankIdx || 1}** sırada tamamladın. Tur başı hasar farkın **${dd >= 0 ? `+${dd}` : dd} DDΔ** (${adr} ADR).\n\n` +
+        `2️⃣ **Açılış Düellosu (FK/FD) & Devre Kırılımı**\n` +
+        `• İlk Skor: **${fk}** | İlk Ölüm: **${fd}** (${fkDiff >= 0 ? `+${fkDiff} açılış avantajı` : `${fkDiff} açılış dezavantajı`}).\n` +
+        `• ${fd > fk ? 'Round başı kuru peek yerine takım flash/drone utility’si beklemek ücretsiz ölümleri azaltır.' : 'İlk temaslarda takımına düzenli alan açtın; trade pozisyonunu koru.'}\n` +
+        `• Devre Dengesi: İlk yarı **${firstHalfWins}**, ikinci yarı **${secondHalfWins}** tur alındı.\n\n` +
+        `3️⃣ **Aim & Silah Verimliliği**\n` +
+        `• Kafa Vuruşu **%${hs}**${topWeapon ? ` • En etkili silah: **${topWeapon.name}** (${topWeapon.kills} kill)` : ''}. ${hs < 18 ? 'Crosshair yüksekliğini kafa hizasında tutup ilk mermi sabrını artırmalısın.' : 'İlk vuruş keskinliğin lobi ortalamasının üzerinde.'}\n\n` +
+        `4️⃣ **Sonraki ${details.map} Maçı İçin Aksiyon Planı**\n` +
+        `• Eko/half-buy turlarında yan yana crossfire kurarak bedava kill verme.\n` +
+        `• ${mk > 0 ? `${mk} çoklu-kill turundaki karar hızını her spike savunmasına yay.` : 'Her round en az 1 utility ile ilk temasa destek çık.'}`
+      );
+    };
+
     try {
       const apiKey = localStorage.getItem('gemini_api_key') || '';
       const base = APP_CONFIG.BACKEND_URL || '';
       const res = await fetch(`${base}/api/gemini`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, apiKey })
+        body: JSON.stringify({ mode: 'match_analysis', text: prompt, apiKey })
       });
       const json = res.ok ? await res.json() : null;
-      if (json?.text) {
-        setAiAnalysis(json.text);
-      } else {
-        const fk = me.fk ?? 0;
-        const fd = me.fd ?? 0;
-        const acs = me.acs ?? match?.acs ?? 0;
-        setAiAnalysis(
-          `• Performans: ${acs} ACS ve %${me.hs ?? match?.hs ?? 0} HS ile ${acs >= 230 ? 'takımı taşıyan bir tempo' : 'dengeli bir oyun'} sergiledin.\n` +
-            `• Açılış Düelloları: ${fk} İlk Skor / ${fd} İlk Ölüm — ${fd > fk ? 'round başı erken temaslarda daha fazla utility beklemelisin.' : 'ilk temaslarda takımına alan açtın.'}\n` +
-            `• Sonraki Maç: ${details.map} savunmasında çapraz ateş pozisyonlarını ve eko round zamanlamasını koru.`
-        );
-      }
+      const aiTxt = json?.text || json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      setAiAnalysis(aiTxt || buildStructuredFallback());
     } catch {
-      setAiAnalysis('• Maç verisi analiz edildi: İlk ölüm sayılarını düşürüp takım utility’siyle birlikte peak alman kazanma şansını artırır.');
+      setAiAnalysis(buildStructuredFallback());
     } finally {
       setIsAiLoading(false);
     }
@@ -453,23 +497,40 @@ export default function MatchDetailModal({ isOpen, onClose, match, onSelectPlaye
             ))}
           </div>
 
-          {aiAnalysis && (
-            <div className="relative z-10 mx-5 mb-3 p-3.5 rounded-xl bg-gradient-to-r from-cyan-500/10 via-[#0d1424] to-purple-500/10 border border-cyan-400/30 text-xs text-slate-200 leading-relaxed whitespace-pre-line">
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-black text-cyan-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> WINGMAN.GG AI Maç Koçluğu ({details.map})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAiAnalysis('')}
-                  className="text-[10px] text-slate-400 hover:text-white"
-                >
-                  Gizle
-                </button>
+          {aiAnalysis && (() => {
+            const meStat = [...(details.teamA || []), ...(details.teamB || [])].find((p) => p.isMe) || {};
+            const fkVal = meStat.fk ?? 0;
+            const fdVal = meStat.fd ?? 0;
+            const ddVal = meStat.dd ?? match?.ddDelta ?? 0;
+            return (
+              <div className="relative z-10 mx-5 mb-3 p-4 rounded-2xl bg-gradient-to-br from-cyan-500/10 via-[#0d1424] to-purple-500/10 border border-cyan-400/35 text-xs text-slate-200 leading-relaxed space-y-3 shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-black text-cyan-300 flex items-center gap-1.5 text-sm">
+                    <Sparkles className="w-4 h-4" /> WINGMAN.GG Detaylı AI Maç Raporu ({details.map})
+                  </span>
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                    <span className={`px-2 py-0.5 rounded-md border ${fkVal >= fdVal ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 border-rose-500/30 text-rose-300'}`}>
+                      FK/FD: {fkVal}/{fdVal}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-md border ${ddVal >= 0 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/15 border-amber-500/30 text-amber-300'}`}>
+                      DDΔ: {ddVal >= 0 ? `+${ddVal}` : ddVal}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+                      KAST: %{meStat.kast ?? match?.kast ?? 70}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAiAnalysis('')}
+                      className="ml-2 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Gizle
+                    </button>
+                  </div>
+                </div>
+                <div className="whitespace-pre-line text-slate-200/95">{aiAnalysis}</div>
               </div>
-              {aiAnalysis}
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Real Rounds Timeline Bar */}

@@ -25,10 +25,9 @@ import {
   Copy
 } from 'lucide-react';
 import {
-  validateLicenseOnline,
+  loginWithGoogleEmail,
+  signOutGoogleAccount,
   syncVipOrdersOnline,
-  saveLicense,
-  getOrCreateHWID,
   getSavedGoogleEmail,
   getReferralState,
   redeemFriendReferralCode
@@ -39,7 +38,6 @@ import { APP_CONFIG, resolveCheckoutUrl } from '../config';
 export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang = 'tr' }) {
   const isEn = lang === 'en';
   const [subTab, setSubTab] = useState('membership');
-  const [keyInput, setKeyInput] = useState('');
   const [googleEmail, setGoogleEmail] = useState(() => getSavedGoogleEmail());
   const [statusMsg, setStatusMsg] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState('monthly');
@@ -67,16 +65,15 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
       if (res.orders) setMyOrders(res.orders);
       if (res.activeLicense?.valid) {
         setAwaitingPaymentSync(false);
-        setKeyInput(res.activeLicense.key || '');
-        if (!license?.isPro || license?.key !== res.activeLicense.key) {
+        if (!license?.isPro || license?.tier !== res.activeLicense.tier) {
           onActivatePro(res.activeLicense);
         }
         if (!silent) {
           setStatusMsg({
             type: 'success',
             text: isEn
-              ? `Found & activated your ${res.activeLicense.tier} automatically!`
-              : `${res.activeLicense.tier} siparişiniz bulundu ve otomatik olarak aktif edildi!`
+              ? `Found & synced your ${res.activeLicense.tier} on ${emailOverride || googleEmail}!`
+              : `${res.activeLicense.tier} aboneliğin (${emailOverride || googleEmail}) otomatik aktif edildi!`
           });
         }
         return true;
@@ -84,18 +81,18 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         setStatusMsg({
           type: 'info',
           text: isEn
-            ? 'No new active VIP orders found for this device/email yet.'
-            : 'Bu cihaz veya e-posta adına henüz yeni aktif sipariş bulunamadı.'
+            ? 'This Google account is currently on the Free tier.'
+            : 'Bu Google hesabında aktif VIP aboneliği görünmüyor (Ücretsiz Üyelik aktif).'
         });
       }
     } finally {
       if (!silent) setIsSyncingOrders(false);
     }
     return false;
-  }, [googleEmail, isEn, license?.isPro, license?.key, onActivatePro]);
+  }, [googleEmail, isEn, license?.isPro, license?.tier, onActivatePro]);
 
   React.useEffect(() => {
-    runOrderSync(googleEmail, true);
+    if (googleEmail) runOrderSync(googleEmail, true);
   }, []);
 
   React.useEffect(() => {
@@ -113,18 +110,14 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
 
   React.useEffect(() => {
     try {
-      const k = new URLSearchParams(window.location.search).get('key');
-      if (k && k.trim()) {
-        setKeyInput(k.trim());
-        setStatusMsg({
-          type: 'success',
-          text: isEn
-            ? 'Payment completed! Your VIP key was pre-filled below. Enter your Google email and click Activate.'
-            : 'Ödemeniz tamamlandı! VIP lisans kodunuz aşağıdaki kutuya otomatik eklendi. Google e-postanızı girip Aktif Et butonuna basın.'
-        });
+      const emailParam = new URLSearchParams(window.location.search).get('email');
+      if (emailParam && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailParam.trim())) {
+        const clean = emailParam.trim().toLowerCase();
+        setGoogleEmail(clean);
+        runOrderSync(clean, false);
       }
     } catch (_) {}
-  }, [isEn]);
+  }, []);
 
   const handleOpenComparison = (e) => {
     e?.stopPropagation?.();
@@ -166,79 +159,25 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
   };
 
   const isPro = license?.isPro;
-  const hwid = getOrCreateHWID();
 
   const plans = isEn
     ? [
         {
           id: 'monthly',
           name: 'MONTHLY VIP',
-          label: '30 Days Access',
+          label: '30 Days Google Account VIP',
           price: '$4.99',
           period: '/mo',
           usdPrice: 'Global USD',
           saveBadge: null,
           popular: false,
           features: [
-            'Remove All Ads (100% Ad-Free)',
-            'AI Esports Coach & Post-Match Review',
-            'Live Match Radar & In-Game Overlay',
-            'Pro Lineup Vault & Crosshair Studio',
-            'VIP Gold Badge & Device Protection'
-          ]
-        },
-        {
-          id: 'duo',
-          name: 'DUO / 2 FRIENDS',
-          label: 'Shared VIP (30 Days • 2 Users)',
-          price: '$7.99',
-          period: '/mo',
-          usdPrice: '$3.99 / player',
-          subText: 'Only $3.99 per friend',
-          saveBadge: '2 Players',
-          popular: false,
-          features: [
-            '2 Independent Friend Accounts & PCs',
-            'No Same Wi-Fi or Google Lock Needed',
-            'Full VIP Features for Both Players',
-            'AI Esports Coach & Duo Synergy Stats',
-            '100% Ad-Free Experience'
-          ]
-        },
-        {
-          id: 'quarterly',
-          name: '3-MONTH SEASON',
-          label: 'Seasonal Pass (90 Days)',
-          price: '$11.99',
-          period: '/3 mo',
-          usdPrice: '$4.00/mo',
-          subText: 'Only $4.00/month',
-          saveBadge: 'Save 20%',
-          popular: false,
-          features: [
-            'Full Valorant / LoL Act Coverage',
-            'Unlimited AI Esports Tactical Coaching',
-            'Custom Profile Frames & Gold Badge',
-            'Pro Crosshair & Map Lineup Archive',
-            'Priority Support & Device Protection'
-          ]
-        },
-        {
-          id: 'semiannual',
-          name: '6-MONTH PRO',
-          label: 'Half-Year VIP (180 Days)',
-          price: '$17.99',
-          period: '/6 mo',
-          usdPrice: '$3.00/mo',
-          subText: 'Only $3.00/month',
-          saveBadge: 'Save 40%',
-          popular: false,
-          features: [
-            '180 Days Uninterrupted VIP Access',
-            'Voice AI Coach & Match Breakdown',
-            'All Exclusive Profile Borders',
-            'Early Access to Upcoming Game Trackers',
-            'VIP Gold Badge & Priority Support'
+            '100% Ad-Free Experience (No Ads)',
+            'Alt+B In-Game Overlay & Live Match Radar',
+            'Pro Lineup Vault & Visual Smoke Guide',
+            'Standard AI Post-Match Analysis',
+            '1v1 Stat Wheel (5 Spins/Day)',
+            'Standard VIP Badge (Google Account Linked)'
           ]
         },
         {
@@ -248,35 +187,17 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           price: '$24.99',
           period: '/yr',
           usdPrice: '$2.08/mo',
-          subText: 'Only $2.08/month',
+          subText: 'Only $2.08/month • Everything in Monthly + Exclusives',
           saveBadge: 'Save 58%',
           popular: true,
           featured: true,
           features: [
-            'Remove All Ads (100% Ad-Free)',
-            'All Custom Profile Frames & Badges',
-            'AI Voice Coach & Match Analysis',
-            '365 Days Across All Supported Games',
-            'Exclusive VIP Discord Role & Perks',
-            'Instant Access to New Trackers & Tools'
-          ]
-        },
-        {
-          id: 'lifetime',
-          name: 'LIFETIME KING',
-          label: 'Pay Once • Forever VIP',
-          price: '$49.99',
-          period: 'one-time',
-          usdPrice: 'No renewal',
-          subText: 'Pay once, own forever',
-          saveBadge: 'Lifetime VIP',
-          popular: false,
-          features: [
-            'Lifetime Ad-Free & Full VIP Access',
-            'All Future Features & Games Included',
-            'Exclusive Golden Crown Profile Badge',
-            'Unlimited AI Coach & Custom Lineups',
-            'Direct Developer VIP Support'
+            'All Monthly VIP Features Included',
+            'Deep Voice AI Esports Coach (Gemini TTS)',
+            'Unlimited 1v1 World/TR Roulette Wheel & Challenges',
+            'Golden Crown Profile Frames & Badges',
+            'Exclusive VIP+ Discord Role & Early Game Access',
+            '24/7 Priority Developer Support'
           ]
         }
       ]
@@ -284,142 +205,74 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         {
           id: 'monthly',
           name: 'PREMIUM AYLIK',
-          label: 'Aylık Üyelik (30 Gün)',
+          label: 'Aylık Abonelik (30 Gün)',
           price: '₺70',
           period: '/ay',
           usdPrice: null,
+          subText: 'Google hesabına direkt tanımlanır',
           saveBadge: null,
           popular: false,
           features: [
             'Tüm Reklamları Kaldır (No Ads)',
-            'AI Espor Koçu & Maç Analizi',
-            'Canlı Lobi Radarı & Overlay Erişimi',
-            'Pro Lineup Kütüphanesi & Crosshairler',
-            'VIP Altın Rozet & Cihaz (HWID) Kilidi'
-          ]
-        },
-        {
-          id: 'duo',
-          name: 'DUO / 2 ARKADAŞ',
-          label: 'Ortak VIP (30 Gün • 2 Kişi)',
-          price: '₺110',
-          period: '/ay',
-          usdPrice: null,
-          subText: 'Kişi başı aylık sadece ₺55',
-          saveBadge: '2 Kişilik',
-          popular: false,
-          features: [
-            '2 Farklı Arkadaş Hesabı & PC Desteği',
-            'Aynı Wi-Fi veya Google Şartı Yok',
-            'İki Oyuncu İçin Tüm VIP Özellikler',
-            'AI Espor Koçu & Duo Sinerji Analizi',
-            'Tüm Reklamları Kaldır (No Ads)'
-          ]
-        },
-        {
-          id: 'quarterly',
-          name: '3 AYLIK SEZON',
-          label: 'Sezonluk VIP (90 Gün)',
-          price: '₺170',
-          period: '/3 ay',
-          usdPrice: null,
-          subText: 'Aylık sadece ₺56',
-          saveBadge: '%20 Tasarruf',
-          popular: false,
-          features: [
-            '1 Valorant / LoL Sezonu Boyunca Kesintisiz',
-            'AI Espor Koçu Sınırsız Taktik Analizi',
-            'Gelişmiş Profil & Özel Çerçeveler',
-            'Pro Crosshair & Lineup Arşivi',
-            'Öncelikli Destek & Cihaz Kilidi'
-          ]
-        },
-        {
-          id: 'semiannual',
-          name: '6 AYLIK PRO',
-          label: 'Yarı Yıllık VIP (180 Gün)',
-          price: '₺210',
-          period: '/6 ay',
-          usdPrice: null,
-          subText: 'Aylık sadece ₺35',
-          saveBadge: '%50 Tasarruf',
-          popular: false,
-          features: [
-            '180 Gün Boyunca Sınırsız VIP Erişim',
-            'AI Sesli Koç & Maç Sonu Analizi',
-            'Tüm Özel Profil Çerçeveleri',
-            'Tüm Oyun Trackerlarına Erken Erişim',
-            'VIP Altın Rozet & Öncelikli Destek'
+            'Alt+B Oyun İçi Overlay & Canlı Lobi Radarı',
+            'Pro Lineup Arşivi & Görsel Smoke Rehberi',
+            'Standart AI Maç Analizi',
+            '1v1 Dünya / TR Eşleşme Çarkı (Günlük 5 Hak)',
+            'Standart VIP Rozet (Anakart değil, Google Hesabı)'
           ]
         },
         {
           id: 'annual',
           name: 'PREMIUM YILLIK',
-          label: 'Yıllık Üyelik (365 Gün)',
+          label: 'Yıllık Pro Abonelik (365 Gün)',
           price: '₺290',
           period: '/yıl',
           usdPrice: null,
-          subText: 'Aylık sadece ₺24',
+          subText: 'Aylık sadece ₺24 • Aylıkta OLMAYAN Ekstra Özellikler',
           saveBadge: '%65 Tasarruf',
           popular: true,
           featured: true,
           features: [
-            'Tüm Reklamları Kaldır (No Ads)',
-            'Gelişmiş Profil & Tüm Özel Çerçeveler',
-            'AI Espor Koçu & Canlı Sesli Tavsiyeler',
-            'Tüm Oyunlarda 365 Gün Kesintisiz VIP Erişim',
-            'Özel VIP Discord Rolü & Topluluk Ayrıcalığı',
-            'Yeni Çıkacak Tüm Oyun Trackerlarına Anında Erişim'
-          ]
-        },
-        {
-          id: 'lifetime',
-          name: 'PREMIUM SINIRSIZ',
-          label: 'Sınırsız / Ömür Boyu',
-          price: '₺490',
-          period: 'tek sefer',
-          usdPrice: null,
-          subText: 'Bir defa öde, sonsuza dek kullan',
-          saveBadge: 'Sınırsız VIP Kral',
-          popular: false,
-          features: [
-            'Ömür Boyu Reklamsız & Sınırsız VIP',
-            'Gelecekte Eklenecek TÜM Özellikler & Oyunlar Dahil',
-            'Özel Altın Taç Profil Rozeti',
-            'Sınırsız AI Koç & Özel Lineuplar',
-            'Doğrudan Geliştirici İletişimi & VIP Destek'
+            'Aylık Paketteki Tüm Özellikler Dahil',
+            'Derin AI Maç Koçluğu & Canlı Sesli Tavsiyeler',
+            'Sınırsız 1v1 Dünya/TR Çarkı & VS Davetleri',
+            'Özel Altın Taç Profil Çerçeveleri & VIP+ Rozet',
+            'Özel VIP+ Discord Rolü & Yeni Oyunlara Erken Erişim',
+            '7/24 Öncelikli Geliştirici Desteği'
           ]
         }
       ];
 
-  const handleApplyKey = async (e) => {
+  const handleGoogleAccountLogin = async (e) => {
     e?.preventDefault();
-    if (!keyInput.trim()) {
-      setStatusMsg({ type: 'error', text: isEn ? 'Please enter a valid license key.' : 'Lütfen geçerli bir lisans kodu girin.' });
-      return;
-    }
-    if (!googleEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(googleEmail.trim())) {
+    const trimmedEmail = googleEmail.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setStatusMsg({
         type: 'error',
-        text: isEn ? 'Please enter a valid Google email (required for device pairing).' : 'Lütfen geçerli Google e-posta adresinizi girin (zorunlu).'
+        text: isEn
+          ? 'Please enter a valid Google email address (e.g. name@gmail.com).'
+          : 'Lütfen geçerli bir Google e-posta adresi girin (örn: adiniz@gmail.com).'
       });
       return;
     }
     setIsProcessing(true);
-    setStatusMsg({ type: 'info', text: isEn ? 'Verifying VIP license with server...' : 'VIP lisansı sunucu üzerinden doğrulanıyor...' });
+    setStatusMsg({
+      type: 'info',
+      text: isEn ? 'Syncing Google account & subscription...' : 'Google hesabı ve abonelik kontrol ediliyor...'
+    });
     try {
-      const res = await validateLicenseOnline(keyInput.trim(), googleEmail.trim());
-      if (res.valid) {
-        saveLicense(res);
+      const res = await loginWithGoogleEmail(trimmedEmail);
+      if (res.ok && res.license) {
+        if (res.orders) setMyOrders(res.orders);
+        onActivatePro(res.license);
         setStatusMsg({
           type: 'success',
-          text: isEn ? `${res.tier || 'VIP'} activated successfully!` : (res.message || `Tebrikler! ${res.tier} başarıyla aktif edildi.`)
+          text: res.license.isPro
+            ? (isEn ? `${res.license.tier} is active on ${trimmedEmail}!` : `Tebrikler! ${res.license.tier} (${trimmedEmail}) hesabında aktif!`)
+            : (isEn ? `Signed in as ${trimmedEmail} (Free Account).` : `${trimmedEmail} Google hesabınla Ücretsiz Üyelik girişi yapıldı.`)
         });
-        setTimeout(() => {
-          onActivatePro(res);
-        }, 800);
       } else {
-        setStatusMsg({ type: 'error', text: res.error || (isEn ? 'Invalid license key.' : 'Geçersiz lisans kodu.') });
+        setStatusMsg({ type: 'error', text: res.error || (isEn ? 'Could not verify account.' : 'Hesap doğrulanamadı.') });
       }
     } catch {
       setStatusMsg({ type: 'error', text: isEn ? 'Could not reach server. Please try again.' : 'Sunucuya bağlanılamadı. Lütfen tekrar deneyin.' });
@@ -440,30 +293,32 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
     if (!checkoutPlan) return;
     setCheckoutError('');
 
+    const cleanEmail = (googleEmail || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setCheckoutError(
+        isEn
+          ? 'Please enter your Google email above — VIP activates directly on this account (no keys needed).'
+          : 'Lütfen yukarıya Google e-postanızı girin — VIP üyelik kod gerektirmeden direkt bu hesaba tanımlanır.'
+      );
+      return;
+    }
+
     if (checkoutMethod === 'shopier') {
-      const targetUrl = resolveCheckoutUrl(checkoutPlan.id, lang, googleEmail, hwid);
+      const targetUrl = resolveCheckoutUrl(checkoutPlan.id, lang, cleanEmail);
       window.open(targetUrl, '_blank', 'noopener,noreferrer');
       setAwaitingPaymentSync(true);
       setStatusMsg({
         type: 'info',
         text: isEn
-          ? `${checkoutPlan.name} (${checkoutPlan.price}) card checkout opened. VIP will activate automatically once payment finishes!`
-          : `${checkoutPlan.name} (${checkoutPlan.price}) ödeme adımı açıldı. Ödemeyi bitirdiğinizde kod girmenize gerek kalmadan VIP otomatik aktifleşecek!`
+          ? `${checkoutPlan.name} (${checkoutPlan.price}) card checkout opened for ${cleanEmail}. VIP activates automatically once paid!`
+          : `${checkoutPlan.name} (${checkoutPlan.price}) ödeme adımı ${cleanEmail} için açıldı. Ödeme bitince kod girmeden hesabın VIP olur!`
       });
       setCheckoutPlan(null);
       return;
     }
 
     if (checkoutMethod === 'paytr_card' || checkoutMethod === 'paytr_eft') {
-      const emailToUse = (googleEmail || '').trim().toLowerCase();
-      if (!emailToUse || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailToUse)) {
-        setCheckoutError(
-          isEn
-            ? 'Please enter a valid Google email above for PayTR checkout.'
-            : 'PayTR ile devam etmek için lütfen yukarıdaki e-posta kutusuna geçerli e-postanızı yazın.'
-        );
-        return;
-      }
+      const emailToUse = cleanEmail;
       setCheckoutBusy(true);
       try {
         const resp = await fetch(`${APP_CONFIG.BACKEND_URL}/api/paytr-token`, {
@@ -565,9 +420,9 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   <span className="text-yellow-400">{license.tier}</span>
                 </p>
                 <p className="text-xs text-slate-400">
-                  {isEn ? 'Device ID:' : 'Cihaz Kimliği:'}{' '}
-                  <span className="font-mono text-slate-300">{hwid}</span> • {isEn ? 'Expires:' : 'Süre:'}{' '}
-                  <span className="text-emerald-400 font-semibold">{license.expiresAt || (isEn ? 'Lifetime' : 'Sınırsız')}</span>
+                  {isEn ? 'Google Account:' : 'Google Hesabı:'}{' '}
+                  <span className="font-semibold text-cyan-300">{license.googleEmail || googleEmail || '—'}</span> • {isEn ? 'Valid Until:' : 'Geçerlilik:'}{' '}
+                  <span className="text-emerald-400 font-semibold">{license.expires || (license.expiresAt ? new Date(license.expiresAt).toLocaleDateString('tr-TR') : 'Aktif')}</span>
                 </p>
               </div>
             </div>
@@ -579,8 +434,8 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           </div>
         )}
 
-        {/* 6 Balanced Pricing Cards (Aylık, Duo, 3 Aylık, 6 Aylık, Yıllık, Sınırsız) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* 2 Focused Pricing Cards (Aylık & Yıllık) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {plans.map((p) => {
             const isFeatured = p.featured;
             const isSelected = selectedPlan === p.id;
@@ -696,52 +551,42 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           {showComparison && (() => {
             const cols = isEn
               ? [
-                  { id: 'free', label: 'Free', sub: '$0' },
-                  { id: 'monthly', label: 'Monthly', sub: '$4.99' },
-                  { id: 'duo', label: 'Duo (2x)', sub: '$7.99' },
-                  { id: 'quarterly', label: '3 Months', sub: '$11.99' },
-                  { id: 'semiannual', label: '6 Months', sub: '$17.99' },
-                  { id: 'annual', label: 'Annual', sub: '$24.99', highlight: true },
-                  { id: 'lifetime', label: 'Lifetime', sub: '$49.99' }
+                  { id: 'free', label: 'Free (Google)', sub: '$0' },
+                  { id: 'monthly', label: 'Monthly VIP', sub: '$4.99/mo' },
+                  { id: 'annual', label: 'Annual Pro', sub: '$24.99/yr', highlight: true }
                 ]
               : [
-                  { id: 'free', label: 'Ücretsiz', sub: '₺0' },
-                  { id: 'monthly', label: 'Aylık', sub: '₺70' },
-                  { id: 'duo', label: 'Duo (2 Kişi)', sub: '₺110' },
-                  { id: 'quarterly', label: '3 Aylık', sub: '₺170' },
-                  { id: 'semiannual', label: '6 Aylık', sub: '₺210' },
-                  { id: 'annual', label: 'Yıllık', sub: '₺290', highlight: true },
-                  { id: 'lifetime', label: 'Sınırsız', sub: '₺490' }
+                  { id: 'free', label: 'Ücretsiz (Google)', sub: '₺0' },
+                  { id: 'monthly', label: 'Aylık VIP', sub: '₺70/ay' },
+                  { id: 'annual', label: 'Yıllık Pro', sub: '₺290/yıl', highlight: true }
                 ];
 
             const rows = isEn
               ? [
-                  { feature: 'Valorant 100+ Matches & LoL Live Tracker', values: [true, true, true, true, true, true, true] },
-                  { feature: '100% Ad-Free Experience (No Ads)', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Pro Lineup Vault & Crosshair Studio', values: [false, true, true, true, true, true, true] },
-                  { feature: 'AI Esports Coach & AI Match Analysis', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Alt+B In-Game Overlay & Live Map Radar', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Personal Multi-Device Lock (2 Devices)', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Share With a Friend (2 Separate Accounts/IPs)', values: [false, false, '2 Friends ✓', false, false, false, false] },
-                  { feature: 'Custom Profile Borders & VIP Gold Badge', values: [false, 'Basic VIP', 'Basic VIP', '✓ Frames', '✓ Frames', '👑 Crown', '👑 Crown'] },
-                  { feature: 'Exclusive VIP Discord Role & Perks', values: [false, false, false, false, true, 'VIP+', 'VIP+'] },
-                  { feature: 'Early Access to New Games (CS2, Apex, Fortnite)', values: [false, false, false, false, true, true, true] },
-                  { feature: 'Priority Developer Support', values: [false, false, false, false, true, true, true] },
-                  { feature: 'Lifetime Access (Pay Once, No Renewal)', values: [false, false, false, false, false, false, true] }
+                  { feature: 'Google Account Sign-In (No Motherboard Lock)', values: [true, true, true] },
+                  { feature: 'Valorant 100+ Matches & LoL Live Tracker', values: [true, true, true] },
+                  { feature: '100% Ad-Free Experience (No Ads)', values: [false, true, true] },
+                  { feature: 'Alt+B In-Game Overlay & Live Map Radar', values: [false, true, true] },
+                  { feature: 'Pro Lineup Vault & Visual Smoke Guide', values: [false, true, true] },
+                  { feature: 'AI Post-Match Tactical Report', values: [false, 'Standard', 'Deep Analysis'] },
+                  { feature: 'Live Voice AI Esports Coach (Gemini TTS)', values: [false, false, true] },
+                  { feature: '1v1 World / TR Stat Roulette Wheel', values: [false, '5 Spins / Day', 'Unlimited'] },
+                  { feature: 'Custom Profile Borders & Badges', values: [false, 'Standard VIP', '👑 Golden Crown'] },
+                  { feature: 'Exclusive VIP+ Discord Role & Early Access', values: [false, false, true] },
+                  { feature: '24/7 Priority Developer Support', values: [false, false, true] }
                 ]
               : [
-                  { feature: 'Valorant 100+ Maç & LoL Canlı İstatistik', values: [true, true, true, true, true, true, true] },
-                  { feature: 'Tamamen Reklamsız Deneyim (No Ads)', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Pro Lineup Arşivi & Crosshair Stüdyosu', values: [false, true, true, true, true, true, true] },
-                  { feature: 'AI Sesli Espor Koçu & AI Maç Analizi', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Alt+B Oyun İçi Overlay & Canlı Harita Radarı', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Kişisel Cihaz Koruma (Aynı Wi-Fi/Google 2 Cihaz)', values: [false, true, true, true, true, true, true] },
-                  { feature: 'Arkadaşla Ortak Kullanım (2 Ayrı Hesap & Ayrı PC)', values: [false, false, '2 Arkadaş ✓', false, false, false, false] },
-                  { feature: 'Özel Profil Çerçeveleri & VIP Altın Rozet', values: [false, 'Standart', 'Standart', '✓ Çerçeve', '✓ Çerçeve', '👑 Altın Taç', '👑 Altın Taç'] },
-                  { feature: 'Özel VIP Discord Rolü & Topluluk Ayrıcalığı', values: [false, false, false, false, true, 'VIP+', 'VIP+'] },
-                  { feature: 'Yeni Oyunlara (CS2, Apex, Fortnite) Erken Erişim', values: [false, false, false, false, true, true, true] },
-                  { feature: 'Öncelikli Geliştirici Desteği', values: [false, false, false, false, true, true, true] },
-                  { feature: 'Ömür Boyu Erişim (Yenileme Gerektirmez)', values: [false, false, false, false, false, false, true] }
+                  { feature: 'Google Hesabı ile Kullanım (Anakart Kilidi Yok)', values: [true, true, true] },
+                  { feature: 'Valorant 100+ Maç & LoL Canlı İstatistik', values: [true, true, true] },
+                  { feature: 'Tamamen Reklamsız Deneyim (No Ads)', values: [false, true, true] },
+                  { feature: 'Alt+B Oyun İçi Overlay & Canlı Harita Radarı', values: [false, true, true] },
+                  { feature: 'Pro Lineup Arşivi & Görsel Smoke Rehberi', values: [false, true, true] },
+                  { feature: 'AI Detaylı Maç Analizi & Koçluk Raporu', values: [false, 'Standart', 'Derin AI Analiz'] },
+                  { feature: 'Canlı Sesli AI Espor Koçu (Gemini Voice)', values: [false, false, true] },
+                  { feature: '1v1 Dünya / TR İstatistik Eşleşme Çarkı', values: [false, 'Günlük 5 Çevirme', 'Sınırsız'] },
+                  { feature: 'Özel Profil Çerçeveleri & VIP Rozet', values: [false, 'Standart VIP', '👑 Altın Taç'] },
+                  { feature: 'Özel VIP+ Discord Rolü & Yeni Oyun Erken Erişimi', values: [false, false, true] },
+                  { feature: '7/24 Öncelikli Geliştirici Desteği', values: [false, false, true] }
                 ];
 
             const renderCell = (val, highlight) => {
@@ -826,42 +671,41 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           })()}
         </div>
 
-        {/* License Code Direct Activation Box */}
-        <div className="glass-card p-6 rounded-2xl border border-white/10 max-w-2xl mx-auto space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-yellow-500/20 border border-yellow-500/30 flex items-center justify-center text-yellow-400">
-              <Key className="w-4 h-4" />
+        {/* Google Account Subscription Login & Switcher (No Codes, No HWID Lock) */}
+        <div className="glass-card p-6 rounded-2xl border border-cyan-500/25 max-w-2xl mx-auto space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  {isEn ? 'Google Account Subscription Sync' : 'Google Hesabı Üyelik & Senkronizasyon'}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {isEn
+                    ? 'No license keys needed. Sign in with your Google email to use Free or restore your Monthly/Annual VIP.'
+                    : 'VIP kodu girmenize gerek yok. Ücretsiz üyelik veya Aylık/Yıllık aboneliğiniz doğrudan Google hesabınıza tanımlanır.'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">
-                {isEn ? 'Already Have a VIP License Key?' : 'Zaten Bir VIP Lisans Anahtarınız Var mı?'}
-              </h3>
-              <p className="text-xs text-slate-400">
-                {isEn
-                  ? 'Enter your purchased BZK-... license key below to activate VIP instantly.'
-                  : 'Satın aldığınız veya yöneticinizden aldığınız anahtarı buraya girerek anında aktif edin.'}
-              </p>
-            </div>
+            {googleEmail && (
+              <button
+                type="button"
+                onClick={() => {
+                  const freeLic = signOutGoogleAccount();
+                  setGoogleEmail('');
+                  setMyOrders([]);
+                  onActivatePro(freeLic);
+                }}
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-400 hover:text-red-300 border border-white/10 transition cursor-pointer"
+              >
+                {isEn ? 'Switch Account' : 'Hesap Değiştir'}
+              </button>
+            )}
           </div>
 
-          <form onSubmit={handleApplyKey} className="space-y-2.5">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value.toUpperCase())}
-                placeholder="BZK-XXXX-XXXX-XXXX"
-                className="flex-1 bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono text-yellow-400 placeholder-slate-600 focus:outline-none focus:border-yellow-500 transition uppercase tracking-wider"
-              />
-              <button
-                type="submit"
-                disabled={isProcessing}
-                className="px-6 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-extrabold text-sm rounded-xl transition shadow-[0_0_15px_rgba(234,179,8,0.4)] flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>{isEn ? 'Activate Key' : 'Anahtarı Etkinleştir'}</span>
-              </button>
-            </div>
+          <form onSubmit={handleGoogleAccountLogin} className="flex flex-col sm:flex-row gap-2">
             <input
               type="email"
               required
@@ -869,11 +713,19 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
               onChange={(e) => setGoogleEmail(e.target.value)}
               placeholder={
                 isEn
-                  ? 'Your Google Email (Required — PC + Mobile pairing, e.g. name@gmail.com)'
-                  : 'Google Hesabınız (Zorunlu — PC + Mobil eşleştirme, örn: adiniz@gmail.com)'
+                  ? 'Enter your Google Account Email (e.g. name@gmail.com)...'
+                  : 'Google Hesabınız (Zorunlu — örn: adiniz@gmail.com)...'
               }
-              className="w-full bg-black/60 border border-cyan-500/30 rounded-xl px-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
+              className="flex-1 bg-black/60 border border-cyan-500/35 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
             />
+            <button
+              type="submit"
+              disabled={isProcessing}
+              className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{isEn ? 'Sign In / Sync VIP' : 'Giriş Yap & Üyeliği Aç'}</span>
+            </button>
           </form>
 
           {statusMsg && (
@@ -890,13 +742,10 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/5">
-            <span className="text-[11px] text-slate-400">
-              {isEn
-                ? 'Use the same VIP key on up to 2 personal devices (Same Wi-Fi or Same Google Account).'
-                : 'Aynı VIP kodunu kendi 2 cihazında (Aynı Wi-Fi veya Aynı Google Hesabı ile) kullanabilirsin.'}
-            </span>
-            <span className="font-mono text-[10px] text-slate-400">HWID: {hwid}</span>
+          <div className="text-[11px] text-slate-400 pt-2 border-t border-white/5">
+            {isEn
+              ? 'Your Free, Monthly, or Annual plan stays tied to your Google Account — never locked to a single PC motherboard.'
+              : 'Ücretsiz veya Aylık/Yıllık üyeliğin anakarta değil Google hesabına bağlanır; başka bilgisayara geçtiğinde aynı e-posta ile devam edersin.'}
           </div>
         </div>
 
@@ -963,40 +812,9 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 font-mono text-xs font-bold text-amber-300">
-                        {ord.key}
+                      <span className="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-bold text-cyan-300">
+                        {ord.email || googleEmail || 'Google Hesabı'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(ord.key);
-                          setCopiedOrderKey(ord.key);
-                          setTimeout(() => setCopiedOrderKey(''), 1800);
-                        }}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition cursor-pointer"
-                        title={isEn ? 'Copy Key' : 'Kodu Kopyala'}
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      {!isExpired && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            setKeyInput(ord.key);
-                            if (ord.email && !googleEmail) setGoogleEmail(ord.email);
-                            const res = await validateLicenseOnline(ord.key, ord.email || googleEmail || `${hwid.toLowerCase()}@wingman.gg`);
-                            if (res.valid) {
-                              saveLicense(res);
-                              onActivatePro(res);
-                            }
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-extrabold transition cursor-pointer"
-                        >
-                          {copiedOrderKey === ord.key
-                            ? isEn ? 'Copied!' : 'Kopyalandı'
-                            : isEn ? 'Activate' : 'Aktif Et'}
-                        </button>
-                      )}
                     </div>
                   </div>
                 );
@@ -1237,19 +1055,20 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   </span>
                 </div>
 
-                {/* Email for auto delivery */}
+                {/* Google Account for Direct Subscription Binding (Required, Zero Codes) */}
                 <div className="space-y-1">
-                  <label className="text-[11px] text-slate-400 font-semibold block">
+                  <label className="text-[11px] text-cyan-300 font-bold block">
                     {isEn
-                      ? 'Delivery E-mail (Optional — also shown on screen):'
-                      : 'VIP Kodunun Gönderileceği E-posta (Önerilen):'}
+                      ? 'Google Account Email (Required — Subscription activates here):'
+                      : 'Üyeliğin Tanımlanacağı Google Hesabı (Zorunlu — Kod Gerektirmez):'}
                   </label>
                   <input
                     type="email"
+                    required
                     value={googleEmail}
                     onChange={(e) => setGoogleEmail(e.target.value)}
                     placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
-                    className="w-full bg-[#0a0d14] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+                    className="w-full bg-[#0a0d14] border border-cyan-500/35 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
                   />
                 </div>
 

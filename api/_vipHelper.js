@@ -25,25 +25,10 @@ export function getRedisConfig(env = process.env) {
 
 export function resolveVipPlan(rawPlanInput = 'MONTHLY') {
   const rawPlan = String(rawPlanInput || 'MONTHLY').toUpperCase();
-  if (rawPlan.includes('DUO') || rawPlan.includes('ARKADAŞ') || rawPlan.includes('ARKADAS') || rawPlan.includes('2 KİŞİ')) {
-    return { tierChar: 'D', tierLabel: 'Duo / 2 Arkadaş VIP (30 Gün)', days: 30 };
-  }
-  if (rawPlan.includes('QUARTER') || rawPlan.includes('3 AY') || rawPlan.includes('90 GÜN') || rawPlan.includes('90 GUN') || rawPlan.includes('SEZON')) {
-    return { tierChar: 'Q', tierLabel: '3 Aylık Sezonluk VIP (90 Gün)', days: 90 };
-  }
-  if (rawPlan.includes('SEMI') || rawPlan.includes('6 AY') || rawPlan.includes('180 GÜN') || rawPlan.includes('180 GUN')) {
-    return { tierChar: 'S', tierLabel: '6 Aylık VIP (180 Gün)', days: 180 };
-  }
   if (rawPlan.includes('ANNUAL') || rawPlan.includes('YILLIK') || rawPlan.includes('YEAR') || rawPlan.includes('365')) {
-    return { tierChar: 'Y', tierLabel: 'Yıllık Pro (365 Gün)', days: 365 };
+    return { tierChar: 'Y', planId: 'annual', tierLabel: 'Yıllık Pro (365 Gün)', days: 365 };
   }
-  if (rawPlan.includes('LIFETIME') || rawPlan.includes('SINIRSIZ') || rawPlan === 'VIP' || rawPlan.includes('ÖMÜR')) {
-    return { tierChar: 'V', tierLabel: 'VIP Sınırsız (Ömür Boyu)', days: 3650 };
-  }
-  if (rawPlan.includes('WEEK') || rawPlan.includes('HAFTALIK')) {
-    return { tierChar: 'W', tierLabel: 'Haftalık VIP (7 Gün)', days: 7 };
-  }
-  return { tierChar: 'M', tierLabel: 'Aylık VIP (30 Gün)', days: 30 };
+  return { tierChar: 'M', planId: 'monthly', tierLabel: 'Aylık VIP (30 Gün)', days: 30 };
 }
 
 export function generateBzkKey(tierChar = 'M') {
@@ -83,18 +68,14 @@ export async function sendVipLicenseEmail({ customerEmail, key, tierLabel }) {
       body: JSON.stringify({
         from: mailFrom,
         to: [cleanEmail],
-        subject: `🦅 WINGMAN.GG ${tierLabel} Kodunuz Hazır!`,
+        subject: `🦅 WINGMAN.GG ${tierLabel} Hesabınıza Aktif Edildi!`,
         html: `
           <div style="font-family:Segoe UI,sans-serif;background:#07090e;color:#f8fafc;padding:32px;border-radius:16px;max-width:520px;margin:auto;">
-            <h2 style="color:#facc15;margin:0 0 12px;">🦅 WINGMAN.GG VIP Siparişiniz Onaylandı!</h2>
-            <p style="color:#cbd5e1;font-size:14px;">Satın aldığınız <strong>${tierLabel}</strong> lisans kodunuz aşağıdadır:</p>
-            <div style="background:#0e131e;border:1px solid #facc15;border-radius:12px;padding:18px;text-align:center;font-family:Consolas,monospace;font-size:24px;font-weight:900;color:#facc15;letter-spacing:2px;margin:20px 0;">
-              ${key}
+            <h2 style="color:#facc15;margin:0 0 12px;">🦅 WINGMAN.GG VIP Üyeliğiniz Başladı!</h2>
+            <p style="color:#cbd5e1;font-size:14px;">Satın aldığınız <strong>${tierLabel}</strong> paketi doğrudan Google hesabınıza (<strong>${cleanEmail}</strong>) tanımlandı.</p>
+            <div style="background:#0e131e;border:1px solid #34d399;border-radius:12px;padding:16px;text-align:center;font-size:16px;font-weight:800;color:#34d399;margin:20px 0;">
+              ✅ Lisans kodu gerekmez — Uygulamaya bu e-posta ile giriş yaptığınızda VIP otomatik açılır!
             </div>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;">
-              WINGMAN.GG uygulamasında <strong>Premium / VIP</strong> sekmesine girip bu kodu etkinleştirebilirsiniz.
-              Aynı Wi-Fi ağı veya aynı Google hesabıyla hem bilgisayarınızda hem telefonunuzda kullanabilirsiniz.
-            </p>
           </div>
         `
       })
@@ -141,6 +122,79 @@ export async function redisSetJson(storageKey, value, fallbackMap = memVipVault,
   }
 }
 
+export async function getGoogleAccount(email = '') {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return null;
+  return redisGetJson(`wingman:account:${cleanEmail}`);
+}
+
+export async function upsertGoogleAccount({
+  email = '',
+  plan = 'free',
+  tierLabel = 'Ücretsiz Hesap',
+  days = 0,
+  orderId = '',
+  source = 'login',
+  priceText = ''
+}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return null;
+
+  const storageKey = `wingman:account:${cleanEmail}`;
+  const existing = (await redisGetJson(storageKey)) || {};
+  const now = Date.now();
+  const prevOrders = Array.isArray(existing.orders) ? existing.orders : [];
+
+  if (plan === 'free' && existing.plan && existing.plan !== 'free' && Number(existing.expiresAt || 0) > now) {
+    // Preserve active paid plan on normal login
+    const updated = { ...existing, updatedAt: now };
+    await redisSetJson(storageKey, updated);
+    return updated;
+  }
+
+  let nextExpiresAt = existing.expiresAt || 0;
+  let nextPlan = plan;
+  let nextTier = tierLabel;
+
+  if (plan === 'monthly' || plan === 'annual') {
+    const baseTime = existing.expiresAt && existing.expiresAt > now ? existing.expiresAt : now;
+    nextExpiresAt = baseTime + (Number(days) || 30) * 24 * 60 * 60 * 1000;
+  } else {
+    nextPlan = 'free';
+    nextTier = 'Ücretsiz Hesap';
+    nextExpiresAt = 0;
+  }
+
+  const nextOrders =
+    orderId && (plan === 'monthly' || plan === 'annual')
+      ? [
+          {
+            orderId,
+            planId: nextPlan,
+            tierLabel: nextTier,
+            days: Number(days) || 30,
+            priceText: priceText || '',
+            source,
+            createdAt: now,
+            expiresAt: nextExpiresAt
+          },
+          ...prevOrders.filter((o) => o?.orderId !== orderId)
+        ].slice(0, 20)
+      : prevOrders;
+
+  const record = {
+    email: cleanEmail,
+    plan: nextPlan,
+    tierLabel: nextTier,
+    expiresAt: nextExpiresAt,
+    createdAt: existing.createdAt || now,
+    updatedAt: now,
+    orders: nextOrders
+  };
+  await redisSetJson(storageKey, record);
+  return record;
+}
+
 export async function recordPaidVipOrder({
   orderId = '',
   paymentId = '',
@@ -154,40 +208,31 @@ export async function recordPaidVipOrder({
   priceText = '',
   source = 'shopier'
 }) {
-  const cleanKey = String(key || '').trim().toUpperCase();
-  if (!cleanKey) return null;
+  const cleanKey = String(key || `GOOGLE-${Date.now()}`).trim().toUpperCase();
   const cleanEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim().toLowerCase())
     ? String(email).trim().toLowerCase()
     : '';
   const cleanHwid = String(hwid || '').trim().slice(0, 64);
   const now = Date.now();
-  const nowIso = new Date(now).toISOString();
-  const expiresAt = now + (Number(days) || 30) * 24 * 60 * 60 * 1000;
+  const normalizedPlan = String(planId || '').toLowerCase().includes('annual') ? 'annual' : 'monthly';
 
-  // 1) Pre-bind license record (same key format as api/license.js)
-  const licKey = `bozkurt:lic:${cleanKey}`;
-  const existingLic = await redisGetJson(licKey);
-  if (!existingLic) {
-    const devices = cleanHwid
-      ? [{ hwid: cleanHwid, deviceType: 'desktop', ip: ip || '', googleEmail: cleanEmail, linkedAt: nowIso }]
-      : [];
-    await redisSetJson(licKey, {
-      key: cleanKey,
-      primaryHwid: cleanHwid || '',
-      primaryIp: ip || '',
-      primaryGoogleEmail: cleanEmail,
-      devices,
-      orderId,
-      autoBound: true,
-      updatedAt: nowIso
+  if (cleanEmail) {
+    await upsertGoogleAccount({
+      email: cleanEmail,
+      plan: normalizedPlan,
+      tierLabel,
+      days,
+      orderId: orderId || `ORD-${now}`,
+      source,
+      priceText
     });
   }
 
-  // 2) Append to Order History (by email & by HWID) for Tracker.gg-style auto-sync & Siparişlerim
+  const expiresAt = now + (Number(days) || 30) * 24 * 60 * 60 * 1000;
   const orderEntry = {
     orderId: orderId || `ORD-${now}`,
     paymentId: paymentId || '',
-    planId: String(planId || 'monthly').toLowerCase(),
+    planId: normalizedPlan,
     tierLabel,
     days: Number(days) || 30,
     key: cleanKey,
@@ -199,15 +244,11 @@ export async function recordPaidVipOrder({
     expiresAt
   };
 
-  const targets = [];
-  if (cleanEmail) targets.push(`wingman:orders:email:${cleanEmail}`);
-  if (cleanHwid) targets.push(`wingman:orders:hwid:${cleanHwid}`);
-
-  for (const listKey of targets) {
+  if (cleanEmail) {
+    const listKey = `wingman:orders:email:${cleanEmail}`;
     const prev = await redisGetJson(listKey);
     const list = Array.isArray(prev) ? prev : [];
-    const filtered = list.filter((item) => item?.key !== cleanKey);
-    const next = [orderEntry, ...filtered].slice(0, 25);
+    const next = [orderEntry, ...list.filter((item) => item?.orderId !== orderEntry.orderId)].slice(0, 20);
     await redisSetJson(listKey, next);
   }
 

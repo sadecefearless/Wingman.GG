@@ -328,18 +328,19 @@ export function validateLicenseKey(rawKey) {
   };
 }
 
-// Default Free User Profile
+// Default Free User Profile (Google Account based — no motherboard/HWID trial)
 export function getFreeTierInfo(trialExpired = false) {
   return {
     valid: true,
     key: null,
-    tier: 'Ücretsiz Plan',
+    plan: 'free',
+    tier: 'Ücretsiz Üyelik',
     expires: null,
     type: 'FREE',
     isPro: false,
     isTrial: false,
-    trialExpired,
-    hwid: getOrCreateHWID()
+    trialExpired: false,
+    googleEmail: getSavedGoogleEmail()
   };
 }
 
@@ -361,70 +362,67 @@ export function markTrialExpiredPrompted() {
   } catch {}
 }
 
-// Initializes license state:
-// 1) If user has a real paid VIP license, use it.
-// 2) On PC (desktop), automatically grant a 3-Day (72h) Full VIP Trial on first launch.
-// 3) After 3 days expire, drop cleanly to Free Tier and trigger the VIP code prompt once.
+// Initializes license state cleanly via saved Google Account Email (zero motherboard/HWID trial)
 export function getInitialLicenseState() {
+  const savedEmail = getSavedGoogleEmail();
   const saved = getSavedLicense();
-  if (saved && saved.isPro && !saved.isTrial) {
-    return { license: saved, shouldPromptTrialExpired: false };
-  }
-
-  if (detectDeviceType() === 'desktop') {
-    const hwid = getOrCreateHWID();
-    let trial = null;
-    try {
-      const raw = localStorage.getItem(PC_TRIAL_KEY);
-      if (raw) trial = JSON.parse(raw);
-    } catch {}
-
-    if (!trial || !trial.expiresAt) {
-      const startedAt = Date.now();
-      trial = {
-        startedAt,
-        expiresAt: startedAt + PC_TRIAL_DURATION_MS,
-        hwid
-      };
-      try {
-        localStorage.setItem(PC_TRIAL_KEY, JSON.stringify(trial));
-      } catch {}
-    }
-
-    if (Date.now() < trial.expiresAt) {
-      return {
-        license: {
-          valid: true,
-          key: 'PC-TRIAL-3D',
-          tier: '3 Günlük VIP Deneme',
-          expires: new Date(trial.expiresAt).toLocaleDateString('tr-TR'),
-          trialExpiresAt: trial.expiresAt,
-          type: 'PC_TRIAL',
-          isPro: true,
-          isTrial: true,
-          trialExpired: false,
-          hwid
-        },
-        shouldPromptTrialExpired: false
-      };
-    }
-
-    // 3-day PC VIP trial expired -> drop to Free Tier and ask for VIP code
-    const alreadyPrompted = (() => {
-      try {
-        return localStorage.getItem(PC_TRIAL_PROMPTED_KEY) === '1';
-      } catch {
-        return false;
-      }
-    })();
-
+  if (saved && saved.isPro && !saved.isTrial && (!saved.expiresAt || Number(saved.expiresAt) > Date.now())) {
     return {
-      license: getFreeTierInfo(true),
-      shouldPromptTrialExpired: !alreadyPrompted
+      license: {
+        ...saved,
+        plan: saved.plan || (String(saved.tier || '').toLowerCase().includes('yıllık') ? 'annual' : 'monthly'),
+        googleEmail: saved.googleEmail || savedEmail
+      },
+      needsEmailLogin: !savedEmail,
+      shouldPromptTrialExpired: false
     };
   }
 
-  return { license: getFreeTierInfo(false), shouldPromptTrialExpired: false };
+  return {
+    license: getFreeTierInfo(false),
+    needsEmailLogin: !savedEmail,
+    shouldPromptTrialExpired: false
+  };
+}
+
+export async function loginWithGoogleEmail(rawEmail = '') {
+  const cleanEmail = String(rawEmail || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { ok: false, error: 'Lütfen geçerli bir Google e-posta adresi girin (örn: adiniz@gmail.com).' };
+  }
+  saveGoogleEmail(cleanEmail);
+  try {
+    const backendBase = APP_CONFIG.BACKEND_URL || '';
+    const resp = await fetch(`${backendBase}/api/license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'account-login', googleEmail: cleanEmail })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data?.ok) {
+      const lic = {
+        valid: true,
+        isPro: Boolean(data.isPro),
+        plan: data.plan || 'free',
+        tier: data.tier || (data.isPro ? 'VIP Üyelik' : 'Ücretsiz Üyelik'),
+        expiresAt: data.expiresAt || 0,
+        expires: data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('tr-TR') : null,
+        googleEmail: cleanEmail,
+        type: 'GOOGLE_ACCOUNT'
+      };
+      saveLicense(lic);
+      return { ok: true, license: lic, orders: data.orders || [], message: data.message };
+    }
+  } catch {}
+  const freeLic = { ...getFreeTierInfo(false), googleEmail: cleanEmail };
+  saveLicense(freeLic);
+  return { ok: true, license: freeLic, orders: [] };
+}
+
+export function signOutGoogleAccount() {
+  saveGoogleEmail('');
+  removeLicense();
+  return getFreeTierInfo(false);
 }
 
 // Save active license
@@ -473,13 +471,13 @@ export async function validateLicenseOnline(rawKey, googleEmail = '') {
   }
 
   const cleanEmail = (googleEmail || '').trim().toLowerCase();
-  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return {
       valid: false,
-      error: 'Lütfen VIP kodunu eşleştirmek için geçerli bir Google e-posta adresi girin (zorunlu — örn: adiniz@gmail.com).'
+      error: 'Geçersiz e-posta formatı (Örn: adiniz@gmail.com) veya boş bırakarak sadece cihazınızla aktif edebilirsiniz.'
     };
   }
-  saveGoogleEmail(cleanEmail);
+  if (cleanEmail) saveGoogleEmail(cleanEmail);
 
   const hwid = getOrCreateHWID();
   const deviceType = detectDeviceType();
@@ -552,12 +550,11 @@ export async function validateLicenseOnline(rawKey, googleEmail = '') {
   return localRes;
 }
 
-// Tracker.gg / Hesap.com.tr Auto-Sync: recover paid VIP orders & bind automatically by Google email / HWID
+// Google Account Subscription Auto-Sync (zero HWID, zero manual VIP codes)
 export async function syncVipOrdersOnline(googleEmail = '') {
-  const hwid = getOrCreateHWID();
-  const deviceType = detectDeviceType();
   const cleanEmail = String(googleEmail || getSavedGoogleEmail() || '').trim().toLowerCase();
-  if (cleanEmail) saveGoogleEmail(cleanEmail);
+  if (!cleanEmail) return { ok: false, found: false, orders: [], activeLicense: null };
+  saveGoogleEmail(cleanEmail);
 
   try {
     const backendBase = APP_CONFIG.BACKEND_URL;
@@ -566,22 +563,21 @@ export async function syncVipOrdersOnline(googleEmail = '') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'sync',
-        hwid,
-        deviceType,
         googleEmail: cleanEmail
       })
     });
     if (!response.ok) return { ok: false, found: false, orders: [], activeLicense: null };
     const data = await response.json();
     if (data?.activeLicense?.valid) {
-      saveLicense({
+      const lic = {
         ...data.activeLicense,
         expires: data.activeLicense.expiresAt
           ? new Date(data.activeLicense.expiresAt).toLocaleDateString('tr-TR')
-          : 'Sınırsız',
-        type: 'PAID_ORDER_SYNC',
-        hwid
-      });
+          : null,
+        type: 'GOOGLE_ACCOUNT',
+        googleEmail: cleanEmail
+      };
+      saveLicense(lic);
     }
     return {
       ok: Boolean(data?.ok),

@@ -23,7 +23,9 @@ import {
   Download,
   Bell,
   Send,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Sparkles,
+  UserPlus
 } from 'lucide-react';
 import { getValorantPlayer, getValorantLeaderboard } from '../services/api';
 
@@ -238,23 +240,190 @@ export function EncountersView({ encounters, onSelectPlayer }) {
   );
 }
 
-// 3. 1v1 LIVE FRIEND COMPARISON MODAL (VS MODE)
+// 3. 1v1 LIVE FRIEND & WORLD/TR STAT ROULETTE COMPARISON MODAL (VS MODE)
 export function ComparePlayersModal({ isOpen, onClose, playerA }) {
   const [queryB, setQueryB] = useState('');
   const [playerB, setPlayerB] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [wheelScope, setWheelScope] = useState('tr'); // 'tr' | 'world'
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [wheelDeg, setWheelDeg] = useState(0);
+  const [wheelStatus, setWheelStatus] = useState('');
+  const [similarityPct, setSimilarityPct] = useState(null);
+  const [copiedRiotId, setCopiedRiotId] = useState(false);
+  const [copiedChallenge, setCopiedChallenge] = useState(false);
+  const [discordChallengeSent, setDiscordChallengeSent] = useState(false);
+  const [vsNote, setVsNote] = useState('');
 
   if (!isOpen || !playerA) return null;
+
+  const computeSimilarity = (pA, pB) => {
+    const kdA = Number(pA?.stats?.kd || 1);
+    const kdB = Number(pB?.stats?.kd || 1);
+    const adrA = Number(pA?.stats?.adr || 130);
+    const adrB = Number(pB?.stats?.adr || 130);
+    const hsA = Number(pA?.stats?.headshotPct || 18);
+    const hsB = Number(pB?.stats?.headshotPct || 18);
+    const acsA = Number(pA?.stats?.acs || 200);
+    const acsB = Number(pB?.stats?.acs || 200);
+
+    const diffKd = Math.min(1, Math.abs(kdA - kdB) / 0.8) * 35;
+    const diffAdr = Math.min(1, Math.abs(adrA - adrB) / 70) * 25;
+    const diffHs = Math.min(1, Math.abs(hsA - hsB) / 18) * 20;
+    const diffAcs = Math.min(1, Math.abs(acsA - acsB) / 90) * 20;
+    return Math.max(68, Math.min(99, Math.round(100 - (diffKd + diffAdr + diffHs + diffAcs))));
+  };
 
   const handleCompare = async (e) => {
     e.preventDefault();
     if (!queryB.trim()) return;
     setLoading(true);
+    setWheelStatus('');
     const parts = queryB.trim().split('#');
     const apiKey = localStorage.getItem('henrik_api_key');
-    const data = await getValorantPlayer(parts[0] || '', parts[1] || 'TR1', apiKey, 'tr');
+    const data = await getValorantPlayer(parts[0] || '', parts[1] || 'TR1', apiKey, wheelScope === 'world' ? 'eu' : 'tr');
     setPlayerB(data);
+    if (data) setSimilarityPct(computeSimilarity(playerA, data));
     setLoading(false);
+  };
+
+  const handleSpinWheel = async () => {
+    if (isSpinning || loading) return;
+    setIsSpinning(true);
+    setWheelStatus(
+      wheelScope === 'tr'
+        ? '🎡 İstatistiklerin analiz ediliyor • Türkiye / EU havuzundan denk rakip aranıyor...'
+        : '🎡 İstatistiklerin analiz ediliyor • Dünya (EU/NA/AP/KR) havuzundan denk rakip aranıyor...'
+    );
+    const extraTurns = 1080 + Math.floor(Math.random() * 720);
+    setWheelDeg((prev) => prev + extraTurns);
+
+    const apiKey = localStorage.getItem('henrik_api_key');
+    const myFullId = `${playerA.name || ''}#${playerA.tag || ''}`.toLowerCase();
+    const myAcs = Number(playerA.stats?.acs || 200);
+    const myKd = Number(playerA.stats?.kd || 1.0);
+
+    try {
+      // 1) Collect REAL rank-matched candidates from playerA's real match lobbies
+      const lobbyPeers = [];
+      (playerA.recentMatches || []).forEach((m) => {
+        const players = [...(m?.rawLobby?.teamA || []), ...(m?.rawLobby?.teamB || [])];
+        players.forEach((p) => {
+          if (!p?.name || !p?.tag || p.isMe) return;
+          const id = `${p.name}#${p.tag}`.toLowerCase();
+          if (id === myFullId) return;
+          if (!lobbyPeers.some((x) => `${x.name}#${x.tag}`.toLowerCase() === id)) {
+            const pKd = p.d > 0 ? p.k / p.d : p.k || 1;
+            const scoreDist = Math.abs((p.acs || 200) - myAcs) + Math.abs(pKd - myKd) * 85;
+            lobbyPeers.push({ name: p.name, tag: p.tag, region: wheelScope === 'world' ? 'eu' : 'tr', scoreDist });
+          }
+        });
+      });
+      lobbyPeers.sort((a, b) => a.scoreDist - b.scoreDist);
+
+      let chosen = null;
+      if (wheelScope === 'tr' && lobbyPeers.length > 0) {
+        const topSlice = lobbyPeers.slice(0, Math.min(8, lobbyPeers.length));
+        chosen = topSlice[Math.floor(Math.random() * topSlice.length)];
+      } else {
+        // Fetch live global leaderboard players + combine with lobby peers
+        const regionsToTry = wheelScope === 'world' ? ['na', 'eu', 'ap', 'kr'] : ['eu'];
+        const pickedShard = regionsToTry[Math.floor(Math.random() * regionsToTry.length)];
+        const lb = await getValorantLeaderboard(pickedShard, apiKey).catch(() => []);
+        const lbCandidates = (lb || [])
+          .filter((entry) => entry?.name && entry?.tag && `${entry.name}#${entry.tag}`.toLowerCase() !== myFullId)
+          .slice(0, 40)
+          .map((entry) => ({ name: entry.name, tag: entry.tag, region: pickedShard }));
+
+        const combinedPool = wheelScope === 'world' && lobbyPeers.length > 0
+          ? [...lobbyPeers.slice(0, 5), ...lbCandidates]
+          : lbCandidates.length > 0
+            ? lbCandidates
+            : lobbyPeers;
+
+        if (combinedPool.length > 0) {
+          chosen = combinedPool[Math.floor(Math.random() * combinedPool.length)];
+        }
+      }
+
+      // Spin animation hold (1.5s) then fetch full live stats of the matched opponent
+      await new Promise((r) => setTimeout(r, 1500));
+
+      if (!chosen) {
+        setWheelStatus('⚠️ Havuzda eşleşen oyuncu bulunamadı. Önce birkaç maç geçmişi yükleyin veya Riot ID ile manuel arayın.');
+        setIsSpinning(false);
+        return;
+      }
+
+      const fullId = `${chosen.name}#${chosen.tag}`;
+      setQueryB(fullId);
+      const data = await getValorantPlayer(chosen.name, chosen.tag, apiKey, chosen.region || 'eu');
+      if (data) {
+        setPlayerB(data);
+        const sim = computeSimilarity(playerA, data);
+        setSimilarityPct(sim);
+        setWheelStatus(`✅ Eşleşme Bulundu! ${fullId} ile istatistik benzerliğin %${sim} — Oyundan ekleyip 1v1 VS teklif edebilirsin!`);
+      } else {
+        setWheelStatus(`⚠️ ${fullId} profili şu an gizli veya çekilemedi, çarkı tekrar çevirebilirsin.`);
+      }
+    } catch {
+      setWheelStatus('⚠️ Çark eşleştirmesi sırasında bağlantı hatası oluştu, tekrar dene.');
+    } finally {
+      setIsSpinning(false);
+    }
+  };
+
+  const handleCopyOpponentId = () => {
+    if (!playerB) return;
+    navigator.clipboard?.writeText(`${playerB.name}#${playerB.tag}`);
+    setCopiedRiotId(true);
+    setTimeout(() => setCopiedRiotId(false), 2000);
+  };
+
+  const handleCopyVsInvite = () => {
+    if (!playerB) return;
+    const msg =
+      `⚔️ WINGMAN.GG 1v1 MEYDAN OKUMA!\n` +
+      `Selam ${playerB.name}#${playerB.tag}! İstatistik eşleştirme çarkında senle %${similarityPct || 90} denk çıktık:\n` +
+      `• ${playerA.name}#${playerA.tag} (${playerA.currentRank?.ratingText || '—'} • ${playerA.stats?.kd || 0} K/D • %${playerA.stats?.headshotPct || 0} HS)\n` +
+      `• ${playerB.name}#${playerB.tag} (${playerB.currentRank?.ratingText || '—'} • ${playerB.stats?.kd || 0} K/D • %${playerB.stats?.headshotPct || 0} HS)\n` +
+      `${vsNote ? `Not: ${vsNote}\n` : ''}` +
+      `Valorant'ta arkadaş ekle -> Özel Oyun (Skirmish / 1v1) atalım mı?`;
+    navigator.clipboard?.writeText(msg);
+    setCopiedChallenge(true);
+    setTimeout(() => setCopiedChallenge(false), 2500);
+  };
+
+  const handleSendVsDiscord = async () => {
+    if (!playerB) return;
+    const webhookUrl = localStorage.getItem('bozkurt_discord_webhook') || '';
+    if (!webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
+      setWheelStatus('ℹ️ Önce Ayarlar/Profil kısmından Discord Webhook eklersen meydan okumayı direkt sunucuna da atabilirsin.');
+      return;
+    }
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'WINGMAN.GG 1v1 Çarkı',
+          embeds: [
+            {
+              title: `⚔️ 1v1 Çark Eşleşmesi: ${playerA.name}#${playerA.tag} VS ${playerB.name}#${playerB.tag}`,
+              color: 16729685,
+              description: `İstatistik Benzerliği: **%${similarityPct || 90}**\nOyundan eklemek için ID: \`${playerB.name}#${playerB.tag}\`${vsNote ? `\nMesaj: ${vsNote}` : ''}`,
+              fields: [
+                { name: playerA.name, value: `${playerA.currentRank?.ratingText || '—'} • ${playerA.stats?.kd || 0} K/D`, inline: true },
+                { name: playerB.name, value: `${playerB.currentRank?.ratingText || '—'} • ${playerB.stats?.kd || 0} K/D`, inline: true }
+              ],
+              footer: { text: 'WINGMAN.GG • 1v1 Stat Roulette' }
+            }
+          ]
+        })
+      });
+      setDiscordChallengeSent(true);
+      setTimeout(() => setDiscordChallengeSent(false), 2500);
+    } catch (_) {}
   };
 
   const rows = playerB
@@ -271,21 +440,95 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-[#0d121c] border border-white/15 p-6 space-y-5 shadow-2xl"
+        className="w-full max-w-2xl rounded-2xl bg-[#0d121c] border border-white/15 p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
             <Swords className="w-5 h-5 text-val-red" />
-            <h3 className="text-base font-black text-white">1v1 Canlı Oyuncu Karşılaştırma (VS)</h3>
+            <h3 className="text-base font-black text-white">1v1 Canlı Oyuncu Karşılaştırma (VS) & Eşleşme Çarkı</h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red text-slate-300 hover:text-white transition">
+          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red text-slate-300 hover:text-white transition cursor-pointer">
             <X className="w-4 h-4" />
           </button>
+        </div>
+
+        {/* 🎡 Stat-Match Roulette Wheel Section */}
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#111829] via-[#0a0f1a] to-[#1a0d16] border border-val-red/30 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {/* Animated SVG Roulette Wheel */}
+              <div className="relative w-12 h-12 flex-shrink-0">
+                <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-yellow-400 z-10" />
+                <svg
+                  viewBox="0 0 100 100"
+                  className="w-12 h-12 rounded-full border-2 border-yellow-400/70 shadow-lg"
+                  style={{ transform: `rotate(${wheelDeg}deg)`, transition: 'transform 1.5s cubic-bezier(0.17, 0.89, 0.32, 1.05)' }}
+                >
+                  <path d="M50,50 L50,0 A50,50 0 0,1 85,15 Z" fill="#ff4655" />
+                  <path d="M50,50 L85,15 A50,50 0 0,1 100,50 Z" fill="#eab308" />
+                  <path d="M50,50 L100,50 A50,50 0 0,1 85,85 Z" fill="#38bdf8" />
+                  <path d="M50,50 L85,85 A50,50 0 0,1 50,100 Z" fill="#10b981" />
+                  <path d="M50,50 L50,100 A50,50 0 0,1 15,85 Z" fill="#a855f7" />
+                  <path d="M50,50 L15,85 A50,50 0 0,1 0,50 Z" fill="#f97316" />
+                  <path d="M50,50 L0,50 A50,50 0 0,1 15,15 Z" fill="#06b6d4" />
+                  <path d="M50,50 L15,15 A50,50 0 0,1 50,0 Z" fill="#e11d48" />
+                  <circle cx="50" cy="50" r="14" fill="#0d121c" stroke="#facc15" strokeWidth="3" />
+                </svg>
+              </div>
+              <div>
+                <div className="text-xs font-black text-white flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
+                  <span>1v1 İstatistik Eşleşme Çarkı (Denk Rakip Bul)</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  K/D ({playerA.stats?.kd || 0}), ADR ({playerA.stats?.adr || 0}) ve Rankına göre gerçek rakip çeker.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-xl bg-black/60 border border-white/10 p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setWheelScope('tr')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    wheelScope === 'tr' ? 'bg-val-red text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  🇹🇷 Türkiye / EU
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWheelScope('world')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    wheelScope === 'world' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  🌍 Dünya
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSpinWheel}
+                disabled={isSpinning || loading}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-black text-xs shadow-lg transition cursor-pointer disabled:opacity-50"
+              >
+                {isSpinning ? 'Çark Dönüyor...' : '🎡 Çarkı Çevir'}
+              </button>
+            </div>
+          </div>
+
+          {wheelStatus && (
+            <div className="px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-[11px] text-cyan-200 font-semibold">
+              {wheelStatus}
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleCompare} className="flex gap-2">
@@ -295,14 +538,14 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
               type="text"
               value={queryB}
               onChange={(e) => setQueryB(e.target.value)}
-              placeholder="Karşılaştırılacak Riot ID (örn: F r e e s i a#1903)..."
+              placeholder="Karşılaştırılacak Riot ID (örn: Diamond#KUB) veya yukarıdan Çarkı Çevir..."
               className="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-val-red"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 rounded-xl bg-val-red hover:bg-red-600 text-white font-black text-xs transition disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-val-red hover:bg-red-600 text-white font-black text-xs transition disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Çekiliyor...' : 'Karşılaştır'}
           </button>
@@ -316,7 +559,14 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                 <div className="text-sm font-black text-white">{playerA.name}</div>
                 <div className="text-[10px] text-slate-400">#{playerA.tag}</div>
               </div>
-              <div className="text-2xl font-black text-val-red font-['Teko'] tracking-widest">VS</div>
+              <div className="space-y-1">
+                <div className="text-2xl font-black text-val-red font-['Teko'] tracking-widest">VS</div>
+                {similarityPct !== null && (
+                  <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-extrabold">
+                    %{similarityPct} Denk
+                  </span>
+                )}
+              </div>
               <div className="flex flex-col items-center gap-1.5">
                 <img src={playerB.avatar} alt="" className="w-12 h-12 rounded-full border-2 border-val-red object-cover" />
                 <div className="text-sm font-black text-white">{playerB.name}</div>
@@ -340,6 +590,57 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                   </div>
                 );
               })}
+            </div>
+
+            {/* Oyundan Ekle & 1v1 VS Teklifi Gönder Kartı */}
+            <div className="p-4 rounded-xl bg-black/50 border border-white/10 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-black text-white flex items-center gap-1.5">
+                  <UserPlus className="w-4 h-4 text-emerald-400" />
+                  <span>Oyundan Ekle &amp; 1v1 VS Teklifi Et</span>
+                </div>
+                <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-amber-300 font-bold">
+                  {playerB.name}#{playerB.tag}
+                </span>
+              </div>
+
+              <input
+                type="text"
+                value={vsNote}
+                onChange={(e) => setVsNote(e.target.value)}
+                placeholder="İsteğe bağlı VS notu (örn: Akşam 21:00 Özel Oyun Skirmish 1v1?)"
+                className="w-full bg-[#090d16] border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyOpponentId}
+                  className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  {copiedRiotId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedRiotId ? 'Riot ID Kopyalandı!' : 'Riot ID Kopyala (Oyundan Ekle)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyVsInvite}
+                  className="flex-1 py-2 px-3 rounded-xl bg-val-red hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  {copiedChallenge ? <Check className="w-3.5 h-3.5" /> : <Swords className="w-3.5 h-3.5" />}
+                  <span>{copiedChallenge ? 'VS Teklifi Kopyalandı!' : '⚔️ 1v1 VS Teklifi Kopyala'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendVsDiscord}
+                  className="py-2 px-3 rounded-xl bg-[#5865F2]/80 hover:bg-[#5865F2] text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  {discordChallengeSent ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+                  <span>{discordChallengeSent ? 'Atıldı!' : 'Discord'}</span>
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-400">
+                Riot ID’yi kopyalayıp Valorant → Arkadaş Ekle kısmından ekledikten sonra 1v1 VS mesajını yapıştırarak düello başlatabilirsin.
+              </p>
             </div>
           </div>
         )}
