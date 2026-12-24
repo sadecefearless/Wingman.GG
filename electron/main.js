@@ -14,6 +14,7 @@ let lastOverlayPayload = { name: 'WINGMAN.GG', tag: 'TR1', rank: 'Alt+B Canlı O
 
 const LIVE_APP_CANDIDATES = [
   process.env.WINGMAN_APP_URL,
+  'https://wingman-gg.netlify.app',
   'https://wingman-gg.vercel.app',
   'https://bozkurt-gg.vercel.app'
 ]
@@ -21,6 +22,7 @@ const LIVE_APP_CANDIDATES = [
   .map((u) => String(u).trim().replace(/\/+$/, ''));
 
 const TRUSTED_APP_HOSTS = new Set([
+  'wingman-gg.netlify.app',
   'wingman-gg.vercel.app',
   'bozkurt-gg.vercel.app',
   '127.0.0.1',
@@ -85,7 +87,11 @@ async function createWindow() {
       try {
         const parsed = new URL(targetUrl);
         if (parsed.protocol === 'file:') return;
-        if (TRUSTED_APP_HOSTS.has(parsed.hostname) || parsed.hostname.endsWith('.vercel.app')) return;
+        if (
+          TRUSTED_APP_HOSTS.has(parsed.hostname) ||
+          parsed.hostname.endsWith('.vercel.app') ||
+          parsed.hostname.endsWith('.netlify.app')
+        ) return;
       } catch (_) {}
       event.preventDefault();
       shell.openExternal(targetUrl);

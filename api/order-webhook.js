@@ -165,7 +165,8 @@ async function handlePaytrToken(req, res) {
       .update(`${hashStr}${merchantSalt}`)
       .digest('base64');
 
-    const hostOrigin = `https://${req.headers.host || 'wingman-gg.vercel.app'}`;
+    const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'wingman-gg.vercel.app').split(',')[0].trim();
+    const hostOrigin = `https://${forwardedHost}`;
     const form = new URLSearchParams({
       merchant_id: merchantId,
       user_ip: userIp,
@@ -366,7 +367,7 @@ async function handleShopierCheckout(req, res) {
     const totalOrderValue = isUsd ? planCfg.usdStr : planCfg.tryStr;
     const currency = isUsd ? '1' : '0'; // 0: TRY, 1: USD
     const currentLanguage = isUsd ? '1' : '0'; // 0: TR, 1: EN
-    const host = req.headers.host || 'wingman-gg.vercel.app';
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'wingman-gg.vercel.app').split(',')[0].trim();
     const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
     const callbackUrl = `${proto}://${host}/api/shopier-callback`;
 
