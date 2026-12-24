@@ -357,6 +357,16 @@ export default function LicenseGate({
               <span>{isEn ? 'Log in with email' : 'E-posta ile Giriş Yap'}</span>
             </button>
           </form>
+
+          {isModal && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-2 text-xs text-slate-400 hover:text-white font-semibold transition cursor-pointer"
+            >
+              {isEn ? 'Continue browsing without signing in →' : 'Şimdilik giriş yapmadan siteyi gez →'}
+            </button>
+          )}
         </div>
 
         {/* Compact Monthly / Annual Direct Upgrade Row */}

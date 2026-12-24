@@ -39,6 +39,7 @@ export default function HeaderNav({
   setActiveTab,
   license,
   onOpenUpgrade,
+  onOpenLogin,
   onOpenSettings,
   onSecretAdminUnlock,
   lang = 'tr',
@@ -354,7 +355,13 @@ export default function HeaderNav({
                       </div>
                       <div className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                         <ShieldCheck className="w-3 h-3" />
-                        <span>{isPro ? `${license.tier || 'VIP'} Üyelik Aktif` : 'Ücretsiz Hesap'}</span>
+                        <span>
+                          {isPro
+                            ? `${license.tier || 'VIP'} Üyelik Aktif`
+                            : license?.googleEmail
+                              ? license.googleEmail
+                              : 'Ücretsiz Ziyaretçi'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -366,6 +373,24 @@ export default function HeaderNav({
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
+
+                {onOpenLogin && (
+                  <div className="px-4 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAccountOpen(false);
+                        onOpenLogin();
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <span className="text-cyan-400 font-black">G</span>
+                      <span>
+                        {license?.googleEmail ? 'Google Hesabını Değiştir' : 'Google ile Giriş Yap'}
+                      </span>
+                    </button>
+                  </div>
+                )}
 
                 <form onSubmit={handleSaveAccount} className="p-4 space-y-2.5 text-xs">
                   <div className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">

@@ -358,14 +358,11 @@ export default function App() {
     }
   }, [activeView, activeGame, valPlayer, lolPlayer]);
 
-  // Initialize Google Account membership (Free requires Google Email; zero HWID/motherboard trial)
+  // Initialize Google Account membership (never blocks site entry; syncs VIP if Google email saved)
   useEffect(() => {
     const { license: initLic, needsEmailLogin } = getInitialLicenseState();
     setLicense(initLic);
-    if (needsEmailLogin) {
-      setTrialExpiredNotice(true);
-      setIsUpgradeModalOpen(true);
-    } else {
+    if (!needsEmailLogin) {
       syncVipOrdersOnline().then((res) => {
         if (res?.activeLicense?.valid) {
           setLicense(res.activeLicense);
@@ -552,6 +549,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         license={license}
         onOpenUpgrade={() => setActiveView('premium')}
+        onOpenLogin={() => setIsUpgradeModalOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         lang={lang}
         onChangeLang={handleToggleLang}
@@ -858,7 +856,7 @@ export default function App() {
           <LicenseGate
             isModal={true}
             lang={lang}
-            requireEmail={!license?.googleEmail}
+            requireEmail={false}
             onActivate={(lic) => {
               setTrialExpiredNotice(false);
               handleActivatePro(lic);
@@ -869,7 +867,6 @@ export default function App() {
               setIsUpgradeModalOpen(false);
             }}
             onClose={() => {
-              if (!license?.googleEmail) return;
               setTrialExpiredNotice(false);
               setIsUpgradeModalOpen(false);
             }}
