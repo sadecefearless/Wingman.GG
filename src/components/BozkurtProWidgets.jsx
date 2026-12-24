@@ -98,7 +98,7 @@ export function MmrHistoryChartCard({ mmrHistory }) {
                 cx={p.x}
                 cy={p.y}
                 r="4"
-                fill={p.change >= 0 ? '#10b981' : '#ff4655'}
+                fill={p.change >= 0 ? '#10b981' : '#d13639'}
                 stroke="#0d121c"
                 strokeWidth="2"
               />
@@ -449,10 +449,10 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
       >
         <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
           <div className="flex items-center gap-2">
-            <Swords className="w-4 h-4 stroke-[1.75] text-[#FF4655]" />
+            <Swords className="w-4 h-4 stroke-[1.75] text-[#DC4A4E]" />
             <h3 className="text-sm font-bold text-white">1v1 Canlı Oyuncu Karşılaştırma &amp; Eşleşme Çarkı</h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-md bg-[#101318] hover:bg-[#FF4655] text-slate-300 hover:text-white transition cursor-pointer">
+          <button type="button" onClick={onClose} className="p-1.5 rounded-md bg-[#101318] hover:bg-[#D13639] text-slate-300 hover:text-white transition cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -469,11 +469,11 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                   className="w-11 h-11 rounded-full border border-white/20"
                   style={{ transform: `rotate(${wheelDeg}deg)`, transition: 'transform 1.5s cubic-bezier(0.17, 0.89, 0.32, 1.05)' }}
                 >
-                  <path d="M50,50 L50,0 A50,50 0 0,1 85,15 Z" fill="#FF4655" />
+                  <path d="M50,50 L50,0 A50,50 0 0,1 85,15 Z" fill="#D13639" />
                   <path d="M50,50 L85,15 A50,50 0 0,1 100,50 Z" fill="#262C3A" />
                   <path d="M50,50 L100,50 A50,50 0 0,1 85,85 Z" fill="#E5A93C" />
                   <path d="M50,50 L85,85 A50,50 0 0,1 50,100 Z" fill="#1C212B" />
-                  <path d="M50,50 L50,100 A50,50 0 0,1 15,85 Z" fill="#FF4655" />
+                  <path d="M50,50 L50,100 A50,50 0 0,1 15,85 Z" fill="#D13639" />
                   <path d="M50,50 L15,85 A50,50 0 0,1 0,50 Z" fill="#262C3A" />
                   <path d="M50,50 L0,50 A50,50 0 0,1 15,15 Z" fill="#22C55E" />
                   <path d="M50,50 L15,15 A50,50 0 0,1 50,0 Z" fill="#1C212B" />
@@ -482,7 +482,7 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5 stroke-[1.75] text-[#FF4655]" />
+                  <RefreshCw className="w-3.5 h-3.5 stroke-[1.75] text-[#DC4A4E]" />
                   <span>1v1 İstatistik Eşleşme Çarkı</span>
                 </div>
                 <p className="text-[11px] text-slate-400 tabular-nums">
@@ -624,7 +624,7 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
                 <button
                   type="button"
                   onClick={handleCopyVsInvite}
-                  className="flex-1 py-2 px-3 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   {copiedChallenge ? <Check className="w-3.5 h-3.5" /> : <Swords className="w-3.5 h-3.5 stroke-[1.5]" />}
                   <span>{copiedChallenge ? 'VS Teklifi Kopyalandı' : '1v1 VS Teklifi Kopyala'}</span>
@@ -1295,12 +1295,12 @@ export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
     ctx.fillRect(0, 0, 1200, 630);
 
     // Red accent top & left bars
-    ctx.fillStyle = '#ff4655';
+    ctx.fillStyle = '#d13639';
     ctx.fillRect(0, 0, 1200, 8);
     ctx.fillRect(48, 48, 8, 92);
 
     // Brand Header
-    ctx.fillStyle = '#ff4655';
+    ctx.fillStyle = '#d13639';
     ctx.font = '900 28px Segoe UI, sans-serif';
     ctx.fillText('WINGMAN.GG  •  CANLI VALORANT KARTI', 74, 82);
 
@@ -1351,7 +1351,7 @@ export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
       { label: 'K/D ORANI', value: `${playerData.stats?.kd ?? 0}`, color: '#10b981' },
       { label: 'KAZANMA %', value: `%${playerData.stats?.winRate ?? 0}`, color: '#38bdf8' },
       { label: 'KAFA VURUŞU', value: `%${playerData.stats?.headshotPct ?? 0}`, color: '#facc15' },
-      { label: 'HASAR / TUR', value: `${playerData.stats?.adr ?? 0}`, color: '#ff4655' }
+      { label: 'HASAR / TUR', value: `${playerData.stats?.adr ?? 0}`, color: '#d13639' }
     ];
     stats.forEach((s, idx) => {
       const bx = 48 + idx * 280;
@@ -1376,7 +1376,7 @@ export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
       48,
       572
     );
-    ctx.fillStyle = '#ff4655';
+    ctx.fillStyle = '#d13639';
     ctx.font = '900 22px Segoe UI';
     ctx.fillText('WINGMAN.GG', 1005, 572);
 

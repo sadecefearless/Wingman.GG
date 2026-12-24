@@ -36,7 +36,7 @@ export default function Sidebar({
 
   // Games supported in the Multi-Game Hub
   const gameList = [
-    { id: 'valorant', name: 'VALORANT', icon: Crosshair, live: true, accent: 'text-[#FF4655]', activeBorder: 'border-[#FF4655]/45' },
+    { id: 'valorant', name: 'VALORANT', icon: Crosshair, live: true, accent: 'text-[#DC4A4E]', activeBorder: 'border-white/20' },
     { id: 'lol', name: 'LoL', icon: Swords, live: true, accent: 'text-[#E5A93C]', activeBorder: 'border-[#E5A93C]/45' },
     { id: 'cs2', name: 'CS2', icon: Bomb, disabled: true, beta: true },
     { id: 'fortnite', name: 'Fortnite', icon: Gamepad2, disabled: true, beta: true },
@@ -116,7 +116,7 @@ export default function Sidebar({
                   }`}
                 >
                   <span className="flex items-center gap-1.5 min-w-0">
-                    <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? (g.accent || 'text-[#FF4655]') : ''}`} />
+                    <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? (g.accent || 'text-white') : ''}`} />
                     <span className="truncate">{g.name}</span>
                   </span>
                   {g.live && (
@@ -154,19 +154,19 @@ export default function Sidebar({
                     onClick={() => handleTabClick(item)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition cursor-pointer ${
                       isActive
-                        ? 'bg-[#1C212B] text-white border-l-2 border-l-[#FF4655] font-semibold'
+                        ? 'bg-[#1C212B] text-white border-l-2 border-l-[#D13639] font-semibold'
                         : 'text-slate-300 hover:bg-[#151921] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 stroke-[1.5] flex-shrink-0 ${isActive ? 'text-[#FF4655]' : 'text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 stroke-[1.5] flex-shrink-0 ${isActive ? 'text-[#DC4A4E]' : 'text-slate-400'}`} />
                       <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge ? (
                       <span
                         className={`flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded font-bold flex-shrink-0 ${
                           item.badgeTone === 'hot'
-                            ? 'bg-[#FF4655]/15 text-[#FF4655] border border-[#FF4655]/30'
+                            ? 'bg-white/[0.06] text-amber-300 border border-white/10'
                             : 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/30'
                         }`}
                       >

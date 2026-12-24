@@ -9,10 +9,10 @@ export default {
     extend: {
       colors: {
         val: {
-          red: '#ff4655',
+          red: '#d13639',
           dark: '#0f1923',
           card: '#1f2937',
-          accent: '#fa4454',
+          accent: '#b4292d',
           gray: '#768079'
         },
         lol: {

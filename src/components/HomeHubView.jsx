@@ -74,7 +74,7 @@ export default function HomeHubView({
         {/* Compact Riot ID Quick Search Bar */}
         <section className="bg-[#151921] border border-white/[0.07] rounded-lg p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 pl-2.5 border-l-2 border-[#FF4655]">
+            <div className="flex items-center gap-2.5 pl-2.5 border-l-2 border-white/25">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight">
                   Oyuncu Profili &amp; Canlı Maç Arama
@@ -141,13 +141,13 @@ export default function HomeHubView({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Riot ID girin (ör. OyuncuAdı#TR1)..."
-                className="w-full h-10 bg-[#090B0E] border border-white/[0.08] rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
+                className="w-full h-10 bg-[#090B0E] border border-white/[0.08] rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639] transition"
               />
             </div>
 
             <button
               type="submit"
-              className="h-10 px-5 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
+              className="h-10 px-5 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
             >
               <span>Ara</span>
               <ArrowRight className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -158,7 +158,7 @@ export default function HomeHubView({
         {/* Recent Players Strip */}
         {recentPlayers.length > 0 && (
           <section className="space-y-2.5">
-            <div className="flex items-center gap-2 pl-2.5 border-l-2 border-[#FF4655]">
+            <div className="flex items-center gap-2 pl-2.5 border-l-2 border-white/25">
               <Clock className="w-3.5 h-3.5 text-slate-400 stroke-[1.5]" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Son Aratılan Oyuncular
@@ -196,7 +196,7 @@ export default function HomeHubView({
 
         {/* Active 2 Core Games (Clean Official Artwork + Dark Mask Overlay) */}
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between pl-2.5 border-l-2 border-[#FF4655]">
+          <div className="flex items-center justify-between pl-2.5 border-l-2 border-white/25">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
               Aktif Oyunlar
             </h2>
@@ -210,7 +210,7 @@ export default function HomeHubView({
                 <div
                   key={g.id}
                   onClick={() => onSelectGame(g.id)}
-                  className="group relative h-44 rounded-lg overflow-hidden border border-white/[0.08] hover:border-[#FF4655]/60 bg-[#151921] cursor-pointer transition"
+                  className="group relative h-44 rounded-lg overflow-hidden border border-white/[0.08] hover:border-white/25 bg-[#151921] cursor-pointer transition"
                 >
                   <img
                     src={g.art}
@@ -233,7 +233,7 @@ export default function HomeHubView({
                         {g.name}
                       </h3>
                       <p className="text-xs text-slate-400 leading-snug">{g.subtitle}</p>
-                      <div className="pt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#FF4655]">
+                      <div className="pt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-300 group-hover:text-white transition">
                         <span>Aç</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </div>

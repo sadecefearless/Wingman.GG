@@ -356,7 +356,7 @@ export default function ValorantTracker({
             <button
               type="submit"
               disabled={isLoading}
-              className="flex items-center justify-center gap-2 px-6 py-2.5 bg-val-red hover:bg-red-600 text-white font-bold text-sm rounded-xl transition shadow-[0_0_15px_rgba(255,70,85,0.4)] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-sm rounded-md transition disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -488,7 +488,7 @@ export default function ValorantTracker({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    className="px-3 py-1.5 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition cursor-pointer"
                   >
                     {t.claimProfile}
                   </button>
@@ -517,9 +517,9 @@ export default function ValorantTracker({
                   <button
                     type="button"
                     onClick={() => setIsCompareOpen(true)}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 hover:border-[#FF4655]/50 text-xs font-semibold text-white transition cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/10 hover:border-white/25 text-xs font-semibold text-white transition cursor-pointer"
                   >
-                    <Swords className="w-3.5 h-3.5 stroke-[1.5] text-[#FF4655]" />
+                    <Swords className="w-3.5 h-3.5 stroke-[1.5] text-[#DC4A4E]" />
                     <span>{lang === 'tr' ? '1v1 Karşılaştır' : 'Compare (VS)'}</span>
                   </button>
                   <button
@@ -569,7 +569,7 @@ export default function ValorantTracker({
                       type="button"
                       onClick={() => onSearch(`${playerData.name}#${playerData.tag}`, region)}
                       title={lang === 'tr' ? 'Verileri Şimdi Yenile' : 'Refresh Live Data'}
-                      className="px-2 py-1.5 bg-[#151921] hover:bg-[#FF4655] text-slate-300 hover:text-white border-l border-white/10 transition cursor-pointer"
+                      className="px-2 py-1.5 bg-[#151921] hover:bg-[#D13639] text-slate-300 hover:text-white border-l border-white/10 transition cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
                     </button>
@@ -696,7 +696,7 @@ export default function ValorantTracker({
                     onClick={() => handleSelectMode(mode.id)}
                     className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
                       isSelected
-                        ? 'bg-[#ff4655] text-white shadow-[0_0_12px_rgba(255,70,85,0.4)]'
+                        ? 'bg-[#D13639] text-white'
                         : 'text-slate-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -713,7 +713,7 @@ export default function ValorantTracker({
                 onClick={() => setSelectedSeason('Tüm Sezonlar')}
                 className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
                   selectedSeason === 'Tüm Sezonlar'
-                    ? 'bg-[#ff4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.4)]'
+                    ? 'bg-[#D13639] text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -724,7 +724,7 @@ export default function ValorantTracker({
                 onClick={() => setSelectedSeason('V26: A6')}
                 className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
                   selectedSeason !== 'Tüm Sezonlar'
-                    ? 'bg-[#ff4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.4)]'
+                    ? 'bg-[#D13639] text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >

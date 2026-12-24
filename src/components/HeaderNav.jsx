@@ -128,7 +128,7 @@ export default function HeaderNav({
   const isPro = license?.isPro;
 
   const games = [
-    { id: 'valorant', name: 'Valorant', icon: Crosshair, color: 'text-[#FF4655]', live: true },
+    { id: 'valorant', name: 'Valorant', icon: Crosshair, color: 'text-[#DC4A4E]', live: true },
     { id: 'lol', name: 'League of Legends', icon: Swords, color: 'text-[#E5A93C]', live: true },
     { id: 'cs2', name: 'CS2', icon: Bomb, color: 'text-amber-500', beta: true, disabled: true },
     { id: 'fortnite', name: 'Fortnite', icon: Gamepad2, color: 'text-purple-400', beta: true, disabled: true },
@@ -153,7 +153,7 @@ export default function HeaderNav({
               className="w-6 h-6 rounded-md object-cover border border-white/10"
             />
             <span className="font-black text-white text-lg tracking-wider font-['Teko'] uppercase leading-none">
-              WINGMAN<span className="text-[#FF4655]">.GG</span>
+              WINGMAN<span className="text-[#D13639]">.GG</span>
             </span>
           </div>
 
@@ -177,7 +177,7 @@ export default function HeaderNav({
                     g.disabled
                       ? 'text-slate-600 opacity-50 cursor-not-allowed'
                       : isSelected
-                      ? 'bg-[#1C212B] text-white font-bold border-b-2 border-[#FF4655] rounded-b-none cursor-pointer'
+                      ? 'bg-[#1C212B] text-white font-bold border-b-2 border-[#D13639] rounded-b-none cursor-pointer'
                       : 'text-slate-400 hover:text-white hover:bg-[#151921] cursor-pointer'
                   }`}
                 >
@@ -208,7 +208,7 @@ export default function HeaderNav({
             title="Tema Rengini Değiştir"
           >
             {[
-              { id: 'crimson', color: '#ff4655', label: 'WINGMAN Kırmızı' },
+              { id: 'crimson', color: '#d13639', label: 'WINGMAN Kırmızı' },
               { id: 'cyber', color: '#06b6d4', label: 'Siber Mavi' },
               { id: 'gold', color: '#eab308', label: 'Altın Şampiyon' }
             ].map((th) => (
@@ -234,7 +234,7 @@ export default function HeaderNav({
               type="button"
               onClick={() => onChangeLang && onChangeLang('tr')}
               className={`px-2 py-0.5 rounded transition cursor-pointer ${
-                lang === 'tr' ? 'bg-[#FF4655] text-white' : 'text-slate-400 hover:text-white'
+                lang === 'tr' ? 'bg-[#252B37] text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               TR
@@ -243,7 +243,7 @@ export default function HeaderNav({
               type="button"
               onClick={() => onChangeLang && onChangeLang('en')}
               className={`px-2 py-0.5 rounded transition cursor-pointer ${
-                lang === 'en' ? 'bg-[#FF4655] text-white' : 'text-slate-400 hover:text-white'
+                lang === 'en' ? 'bg-[#252B37] text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               EN
@@ -280,7 +280,7 @@ export default function HeaderNav({
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#FF4655] text-[9px] text-white font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D13639] text-[9px] text-white font-black flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -290,7 +290,7 @@ export default function HeaderNav({
               <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-lg bg-[#151921] border border-white/[0.08] shadow-2xl z-[80] overflow-hidden animate-fade-in">
                 <div className="px-4 py-3 bg-[#101318] border-b border-white/[0.07] flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-[#FF4655]" />
+                    <Bell className="w-4 h-4 text-slate-300" />
                     <span className="text-xs font-black text-white uppercase tracking-wider">🔔 Bildirim Merkezi</span>
                   </div>
                   {unreadCount > 0 && (
@@ -313,11 +313,11 @@ export default function HeaderNav({
                         setNotifications(next);
                         try { localStorage.setItem('bozkurt_notifs_v2', JSON.stringify(next)); } catch (_) {}
                       }}
-                      className={`p-3.5 hover:bg-[#1C212B] transition cursor-pointer ${n.unread ? 'bg-[#FF4655]/[0.06]' : ''}`}
+                      className={`p-3.5 hover:bg-[#1C212B] transition cursor-pointer ${n.unread ? 'bg-white/[0.03]' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          {n.unread && <span className="w-2 h-2 rounded-full bg-[#FF4655] animate-pulse flex-shrink-0" />}
+                          {n.unread && <span className="w-1.5 h-1.5 rounded-full bg-[#D13639] flex-shrink-0" />}
                           <span className="text-xs font-bold text-white">{n.title}</span>
                         </div>
                         <span className="text-[10px] text-slate-500 whitespace-nowrap tabular-nums">{n.time}</span>
@@ -338,7 +338,7 @@ export default function HeaderNav({
                 setIsAccountOpen((v) => !v);
                 setIsNotifOpen(false);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white text-xs font-bold transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1C212B] hover:bg-[#252B37] border border-white/10 text-slate-100 text-xs font-semibold transition cursor-pointer"
             >
               <User className="w-3.5 h-3.5 text-white stroke-[1.75]" />
               <span className="hidden md:inline">
@@ -400,7 +400,7 @@ export default function HeaderNav({
 
                 <form onSubmit={handleSaveAccount} className="p-4 space-y-2.5 text-xs">
                   <div className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                    <Link2 className="w-3 h-3 text-[#FF4655]" />
+                    <Link2 className="w-3 h-3 text-slate-400" />
                     <span>Bağlı Oyun Hesapları</span>
                   </div>
                   <input
@@ -408,7 +408,7 @@ export default function HeaderNav({
                     value={linkedAccount.riotId}
                     onChange={(e) => setLinkedAccount((p) => ({ ...p, riotId: e.target.value }))}
                     placeholder="Riot ID (örn: Lovesick#1999)"
-                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF4655]"
+                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D13639]"
                   />
                   <input
                     type="text"
@@ -422,12 +422,12 @@ export default function HeaderNav({
                     value={linkedAccount.eaId}
                     onChange={(e) => setLinkedAccount((p) => ({ ...p, eaId: e.target.value }))}
                     placeholder="EA / Origin ID (Apex)"
-                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF4655]"
+                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D13639]"
                   />
                   {accSavedMsg && <div className="text-[11px] font-bold text-[#22C55E]">{accSavedMsg}</div>}
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs transition cursor-pointer"
+                    className="w-full py-2 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition cursor-pointer"
                   >
                     ⚡ Hesapları Kaydet
                   </button>
@@ -462,7 +462,7 @@ export default function HeaderNav({
                       <button
                         type="button"
                         onClick={handleSignOutAccount}
-                        className="px-3 py-2 rounded-md bg-[#FF4655]/15 hover:bg-[#FF4655] text-[#FF4655] hover:text-white font-bold transition cursor-pointer"
+                        className="px-3 py-2 rounded-md bg-white/[0.06] hover:bg-[#D13639] text-slate-300 hover:text-white font-bold transition cursor-pointer"
                         title="Bağlı hesapları temizle"
                       >
                         <LogOut className="w-3.5 h-3.5" />
@@ -514,7 +514,7 @@ export default function HeaderNav({
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
               placeholder={lang === 'tr' ? 'Ara (Nick#TR1)...' : 'Search...'}
-              className="w-40 focus:w-52 transition-all bg-[#151921] border border-white/[0.08] rounded-md pl-8 pr-12 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655]"
+              className="w-40 focus:w-52 transition-all bg-[#151921] border border-white/[0.08] rounded-md pl-8 pr-12 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639]"
             />
             <button
               type="button"
@@ -531,7 +531,7 @@ export default function HeaderNav({
             onClick={() => setActiveView('home')}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'home'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -547,7 +547,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'leaderboard'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -564,7 +564,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'lineups'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -580,16 +580,16 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1.5 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'live'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
             <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF4655] opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#FF4655]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
             </span>
             <span>{t.rankMe}</span>
-            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#FF4655]/15 text-[#FF4655] border border-[#FF4655]/30 font-black uppercase">
+            <span className="text-[9px] px-1.5 py-0.2 rounded bg-white/[0.06] text-amber-300 border border-white/10 font-bold uppercase">
               🔥 {t.newBadge}
             </span>
           </button>
@@ -603,7 +603,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'aicoach'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -620,7 +620,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'crosshairs'
-                ? 'text-white border-[#FF4655] font-bold'
+                ? 'text-white border-[#D13639] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -632,7 +632,7 @@ export default function HeaderNav({
             onClick={() => setActiveView('maps')}
             className={`h-full flex items-center gap-1 font-bold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'maps'
-                ? 'text-white border-[#FF4655]'
+                ? 'text-white border-[#D13639]'
                 : 'text-slate-300 border-transparent hover:text-white'
             }`}
           >
@@ -658,11 +658,11 @@ export default function HeaderNav({
             onClick={() => setActiveView('download')}
             className={`hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-bold text-[11px] whitespace-nowrap transition cursor-pointer ${
               activeView === 'download'
-                ? 'bg-[#1C212B] border-[#FF4655]/50 text-white'
+                ? 'bg-[#1C212B] border-white/25 text-white'
                 : 'bg-[#151921] hover:bg-[#1C212B] border-white/[0.08] text-slate-200'
             }`}
           >
-            <MonitorDown className="w-3.5 h-3.5 text-[#FF4655]" />
+            <MonitorDown className="w-3.5 h-3.5 text-slate-300" />
             <span>{t.getApps}</span>
           </button>
         </div>

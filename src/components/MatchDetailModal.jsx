@@ -506,7 +506,7 @@ export default function MatchDetailModal({ isOpen, onClose, match, onSelectPlaye
               <div className="relative z-10 mx-5 mb-3 p-4 rounded-lg bg-[#101318] border border-white/10 text-xs text-slate-200 leading-relaxed space-y-3 tabular-nums">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-white flex items-center gap-1.5 text-xs uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5 stroke-[1.5] text-[#FF4655]" /> WINGMAN.GG AI Maç Raporu ({details.map})
+                    <Sparkles className="w-3.5 h-3.5 stroke-[1.5] text-[#DC4A4E]" /> WINGMAN.GG AI Maç Raporu ({details.map})
                   </span>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold">
                     <span className={`px-2 py-0.5 rounded border ${fkVal >= fdVal ? 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]' : 'bg-[#EF4444]/15 border-[#EF4444]/30 text-[#EF4444]'}`}>

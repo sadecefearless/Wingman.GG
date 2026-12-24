@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --accent: #ff4655;
-  --accent-rgb: 255, 70, 85;
+  --accent: #d13639;
+  --accent-rgb: 209, 54, 57;
   --bg-canvas: #090b0e;
   --bg-panel: #101318;
   --bg-surface: #151921;
@@ -13,8 +13,8 @@
 }
 
 [data-theme="cyber"] {
-  --accent: #ff4655;
-  --accent-rgb: 255, 70, 85;
+  --accent: #d13639;
+  --accent-rgb: 209, 54, 57;
 }
 
 [data-theme="gold"] {

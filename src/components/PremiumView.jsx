@@ -317,7 +317,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         if (payWin) {
           try {
             payWin.document.open();
-            payWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Shopier Güvenli Ödeme • WINGMAN.GG</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090B0E;color:#f8fafc;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.box{text-align:center;padding:28px 24px;border-radius:8px;background:#151921;border:1px solid rgba(255,255,255,0.08);max-width:360px}.spin{width:28px;height:28px;border:3px solid rgba(255,70,85,0.2);border-top-color:#FF4655;border-radius:50%;animation:s .8s linear infinite;margin:0 auto 14px}@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class="box"><div class="spin"></div><div style="font-weight:700;font-size:15px">${isEn ? 'Connecting to Shopier Checkout...' : 'Shopier Güvenli Ödemeye Bağlanılıyor...'}</div><div style="font-size:12px;color:#94a3b8;margin-top:6px">${isEn ? 'Please wait, redirecting...' : 'Lütfen bekleyin, yönlendiriliyorsunuz...'}</div></div></body></html>`);
+            payWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Shopier Güvenli Ödeme • WINGMAN.GG</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090B0E;color:#f8fafc;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.box{text-align:center;padding:28px 24px;border-radius:8px;background:#151921;border:1px solid rgba(255,255,255,0.08);max-width:360px}.spin{width:28px;height:28px;border:3px solid rgba(255,70,85,0.2);border-top-color:#D13639;border-radius:50%;animation:s .8s linear infinite;margin:0 auto 14px}@keyframes s{to{transform:rotate(360deg)}}</style></head><body><div class="box"><div class="spin"></div><div style="font-weight:700;font-size:15px">${isEn ? 'Connecting to Shopier Checkout...' : 'Shopier Güvenli Ödemeye Bağlanılıyor...'}</div><div style="font-size:12px;color:#94a3b8;margin-top:6px">${isEn ? 'Please wait, redirecting...' : 'Lütfen bekleyin, yönlendiriliyorsunuz...'}</div></div></body></html>`);
             payWin.document.close();
           } catch (_) {}
         }
@@ -427,7 +427,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             onClick={() => setSubTab('membership')}
             className={`text-xs font-bold tracking-wide transition pb-1.5 relative cursor-pointer ${
               subTab === 'membership'
-                ? 'text-white border-b-2 border-[#FF4655]'
+                ? 'text-white border-b-2 border-[#D13639]'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -437,7 +437,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             onClick={() => setSubTab('frameshop')}
             className={`text-xs font-bold tracking-wide transition pb-1.5 relative cursor-pointer ${
               subTab === 'frameshop'
-                ? 'text-white border-b-2 border-[#FF4655]'
+                ? 'text-white border-b-2 border-[#D13639]'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -446,7 +446,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         </div>
 
         {/* Clean Authoritative Header */}
-        <div className="space-y-1 pl-3 border-l-2 border-[#FF4655]">
+        <div className="space-y-1 pl-3 border-l-2 border-white/25">
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             {isEn ? 'WINGMAN.GG Membership' : 'WINGMAN.GG Üyelik Planları'}
           </h1>
@@ -494,7 +494,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                 onClick={() => setSelectedPlan(p.id)}
                 className={`relative rounded-lg p-5 flex flex-col justify-between transition cursor-pointer border ${
                   isSelected
-                    ? 'bg-[#1C212B] border-[#FF4655]'
+                    ? 'bg-[#1C212B] border-[#D13639]'
                     : isFeatured
                     ? 'bg-[#151921] border-[#E5A93C]/50 hover:bg-[#1C212B]'
                     : 'bg-[#151921] border-white/[0.07] hover:bg-[#1C212B]'
@@ -539,7 +539,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     className={`w-full py-2.5 px-4 rounded-md font-bold text-xs transition my-3 flex items-center justify-center gap-2 cursor-pointer ${
                       isFeatured
                         ? 'bg-[#E5A93C] hover:bg-[#d4972a] text-black'
-                        : 'bg-[#FF4655] hover:bg-[#e03846] text-white'
+                        : 'bg-[#D13639] hover:bg-[#B4292D] text-white'
                     }`}
                   >
                     <Crown className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -741,7 +741,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   setMyOrders([]);
                   onActivatePro(freeLic);
                 }}
-                className="text-[11px] px-2.5 py-1 rounded bg-[#101318] hover:bg-[#FF4655]/15 text-slate-300 hover:text-[#FF4655] border border-white/10 transition cursor-pointer"
+                className="text-[11px] px-2.5 py-1 rounded bg-[#101318] hover:bg-white/[0.06] text-slate-300 hover:text-white border border-white/10 transition cursor-pointer"
               >
                 {isEn ? 'Switch Account' : 'Hesap Değiştir'}
               </button>
@@ -759,12 +759,12 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   ? 'Enter your Google Account Email (e.g. name@gmail.com)...'
                   : 'Google Hesabınız (örn: adiniz@gmail.com)...'
               }
-              className="flex-1 bg-[#090B0E] border border-white/10 rounded-md px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
+              className="flex-1 bg-[#090B0E] border border-white/10 rounded-md px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639] transition"
             />
             <button
               type="submit"
               disabled={isProcessing}
-              className="px-4 py-2 bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-xs rounded-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs rounded-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 stroke-[1.5]" />
               <span>{isEn ? 'Sign In / Sync' : 'Giriş Yap / Senkronize Et'}</span>
@@ -1081,7 +1081,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                 {/* Price Box */}
                 <div className="flex items-center justify-between px-4 py-3 rounded-md bg-[#090B0E] border border-white/[0.08]">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-md bg-[#FF4655]/15 border border-[#FF4655]/30 flex items-center justify-center text-[#FF4655]">
+                    <div className="w-9 h-9 rounded-md bg-[#D13639]/15 border border-[#D13639]/30 flex items-center justify-center text-[#DC4A4E]">
                       <Wallet className="w-4 h-4" />
                     </div>
                     <div>
@@ -1111,7 +1111,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     value={googleEmail}
                     onChange={(e) => setGoogleEmail(e.target.value)}
                     placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
-                    className="w-full bg-[#090B0E] border border-white/15 rounded-md px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FF4655] transition"
+                    className="w-full bg-[#090B0E] border border-white/15 rounded-md px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639] transition"
                   />
                 </div>
 
@@ -1130,7 +1130,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     }}
                     className={`w-full text-left p-3.5 rounded-md border transition flex items-center justify-between gap-3 cursor-pointer ${
                       checkoutMethod === 'shopier'
-                        ? 'bg-[#1C212B] border-[#FF4655]'
+                        ? 'bg-[#1C212B] border-[#D13639]'
                         : 'bg-[#090B0E] border-white/[0.08] hover:border-white/20'
                     }`}
                   >
@@ -1155,7 +1155,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                     <div
                       className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
                         checkoutMethod === 'shopier'
-                          ? 'bg-[#FF4655] text-white'
+                          ? 'bg-[#D13639] text-white'
                           : 'border border-white/20 text-transparent'
                       }`}
                     >
@@ -1177,7 +1177,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                         }}
                         className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'paytr_card'
-                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            ? 'bg-[#1C212B] border-[#D13639] text-white'
                             : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
@@ -1192,7 +1192,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                         }}
                         className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'paytr_eft'
-                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            ? 'bg-[#1C212B] border-[#D13639] text-white'
                             : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
@@ -1207,7 +1207,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                         }}
                         className={`px-2 py-2 rounded-md border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                           checkoutMethod === 'itemsatis'
-                            ? 'bg-[#1C212B] border-[#FF4655] text-white'
+                            ? 'bg-[#1C212B] border-[#D13639] text-white'
                             : 'bg-[#090B0E] border-white/[0.08] text-slate-300 hover:border-white/20'
                         }`}
                       >
@@ -1228,7 +1228,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   type="button"
                   disabled={checkoutBusy}
                   onClick={handleCompleteCheckout}
-                  className="w-full py-3 px-4 rounded-md bg-[#FF4655] hover:bg-[#e03846] text-white font-bold text-sm tabular-nums transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 px-4 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-sm tabular-nums transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <ArrowRight className="w-4 h-4" />
                   <span>
