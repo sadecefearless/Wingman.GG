@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Clock,
   Map,
+  Bot,
   Radar
 } from 'lucide-react';
 
