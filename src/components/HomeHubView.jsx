@@ -110,16 +110,22 @@ export default function HomeHubView({
 
   return (
     <div className="min-h-full text-white font-sans relative overflow-hidden">
-      {/* Balanced 50/50 Ambient Esports Backdrop */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 -left-24 w-[460px] h-[460px] rounded-full bg-[#E63946]/[0.11] blur-[120px]" />
-        <div className="absolute top-24 -right-24 w-[440px] h-[440px] rounded-full bg-cyan-500/[0.08] blur-[120px]" />
-        <div className="absolute -bottom-32 left-1/3 w-[480px] h-[360px] rounded-full bg-[#E5A93C]/[0.06] blur-[130px]" />
+      {/* Full-Bleed Atmospheric Esports Veil + Balanced Light Pools */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        <img
+          src="https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"
+          alt=""
+          className="w-full h-[520px] object-cover object-center opacity-[0.16] scale-105 blur-[1px]"
+        />
+        <div className="absolute inset-x-0 top-0 h-[540px] bg-gradient-to-b from-[#0D121D]/45 via-[#0D121D]/85 to-[#0D121D]" />
+        <div className="absolute -top-24 -left-24 w-[520px] h-[520px] rounded-full bg-[#E63946]/[0.16] blur-[125px]" />
+        <div className="absolute top-16 -right-24 w-[480px] h-[480px] rounded-full bg-cyan-500/[0.12] blur-[125px]" />
+        <div className="absolute bottom-0 left-1/3 w-[520px] h-[360px] rounded-full bg-[#E5A93C]/[0.09] blur-[130px]" />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7 relative z-10">
-        {/* Atmospheric Hero Search Panel (50/50 Balanced Depth + Clean Crisp Card) */}
-        <section className="relative overflow-hidden rounded-xl border border-white/[0.11] bg-[#121723]/85 backdrop-blur-md shadow-2xl">
+        {/* Atmospheric Hero Search Panel */}
+        <section className="relative overflow-hidden rounded-xl border border-white/[0.14] bg-[#121826]/85 backdrop-blur-md shadow-2xl">
           {/* Subtle Valorant Map Splash Artwork Backdrop */}
           <img
             src="https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"

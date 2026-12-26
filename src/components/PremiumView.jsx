@@ -321,6 +321,31 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
     if (!checkoutPlan) return;
     setCheckoutError('');
 
+    if (checkoutMethod === 'itemsatis') {
+      const isAnnualPlan = String(checkoutPlan.id || '').toLowerCase().includes('annual');
+      const targetItemsatisUrl = isAnnualPlan
+        ? APP_CONFIG.ITEMSATS_PLAN_URLS?.annual || APP_CONFIG.ITEMSATS_URL
+        : APP_CONFIG.ITEMSATS_PLAN_URLS?.monthly || APP_CONFIG.ITEMSATS_URL;
+      if (targetItemsatisUrl) {
+        window.open(targetItemsatisUrl, '_blank', 'noopener,noreferrer');
+        setShowCodeRedeem(true);
+        setStatusMsg({
+          type: 'info',
+          text: isEn
+            ? `${checkoutPlan.name} ItemSatis listing opened! After buying, paste your delivered WGM-... code into "Have an ItemSatis code?" below.`
+            : `${checkoutPlan.name} İtemSatış ilanı açıldı! Satın aldıktan sonra teslim edilen WGM-... kodunu aşağıdaki "İtemSatış Aktivasyon Kodun mu Var?" kutusuna yapıştır.`
+        });
+        setCheckoutPlan(null);
+      } else {
+        setCheckoutError(
+          isEn
+            ? 'ItemSatis link is not set yet. Please use Shopier Card Checkout above.'
+            : 'İtemSatış mağaza linki henüz bağlanmadı. Üstteki Shopier Kart seçeneği ile anında alabilirsiniz.'
+        );
+      }
+      return;
+    }
+
     const cleanEmail = (googleEmail || '').trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setCheckoutError(
@@ -430,19 +455,6 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         setCheckoutBusy(false);
       }
       return;
-    }
-
-    if (checkoutMethod === 'itemsatis') {
-      if (APP_CONFIG.ITEMSATS_URL) {
-        window.open(APP_CONFIG.ITEMSATS_URL, '_blank', 'noopener,noreferrer');
-        setCheckoutPlan(null);
-      } else {
-        setCheckoutError(
-          isEn
-            ? 'ItemSatis link is not set yet. Please use Shopier Card Checkout above.'
-            : 'İtemSatış mağaza linki henüz bağlanmadı. Üstteki Shopier Kart seçeneği ile anında alabilirsiniz.'
-        );
-      }
     }
   };
 

@@ -38,7 +38,20 @@ export const APP_CONFIG = {
     monthly: (import.meta.env.VITE_SHOPIER_USD_MONTHLY_URL || '').trim(),
     annual: (import.meta.env.VITE_SHOPIER_USD_ANNUAL_URL || '').trim()
   },
-  ITEMSATS_URL: (import.meta.env.VITE_ITEMSATS_URL || '').trim(),
+  ITEMSATS_URL: (
+    import.meta.env.VITE_ITEMSATS_URL ||
+    'https://www.itemsatis.com/diger-urun-satislari/wingmangg-aylik-vip-30-gun-oto-teslim-6292615.html'
+  ).trim(),
+  ITEMSATS_PLAN_URLS: {
+    monthly: (
+      import.meta.env.VITE_ITEMSATS_MONTHLY_URL ||
+      'https://www.itemsatis.com/diger-urun-satislari/wingmangg-aylik-vip-30-gun-oto-teslim-6292615.html'
+    ).trim(),
+    annual: (
+      import.meta.env.VITE_ITEMSATS_ANNUAL_URL ||
+      'https://www.itemsatis.com/diger-urun-satislari/wingmangg-yillik-vip-365-gun-oto-teslim-6292633.html'
+    ).trim()
+  },
   PAYTR_ENABLED: false
 };
 
