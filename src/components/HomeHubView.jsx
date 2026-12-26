@@ -92,7 +92,7 @@ export default function HomeHubView({
 
   const recentPlayers = (() => {
     try {
-      return JSON.parse(localStorage.getItem('bozkurt_recent_players_v1') || '[]').slice(0, 6);
+      return JSON.parse(localStorage.getItem('wingman_recent_players_v1') || '[]').slice(0, 6);
     } catch {
       return [];
     }

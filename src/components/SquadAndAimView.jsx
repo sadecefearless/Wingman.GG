@@ -21,10 +21,10 @@ const PRO_EDPI = [
 ];
 
 export default function SquadAndAimView({ onSelectPlayer }) {
-  // 1. BOZKURT SQUAD LEADERBOARD
+  // 1. WINGMAN SQUAD LEADERBOARD
   const [squadIds, setSquadIds] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bozkurt_squad_ids_v1') || '[]');
+      return JSON.parse(localStorage.getItem('wingman_squad_ids_v1') || '[]');
     } catch {
       return [];
     }
@@ -35,7 +35,7 @@ export default function SquadAndAimView({ onSelectPlayer }) {
 
   const saveIds = (list) => {
     setSquadIds(list);
-    try { localStorage.setItem('bozkurt_squad_ids_v1', JSON.stringify(list)); } catch (_) {}
+    try { localStorage.setItem('wingman_squad_ids_v1', JSON.stringify(list)); } catch (_) {}
   };
 
   const handleAddMember = (e) => {
@@ -67,7 +67,7 @@ export default function SquadAndAimView({ onSelectPlayer }) {
           kd: data.stats?.kd ?? 0,
           hs: data.stats?.headshotPct ?? 0,
           winRate: data.stats?.winRate ?? 0,
-          score: data.bozkurtCoaching?.score || data.stats?.trackerScore || 0
+          score: data.wingmanCoaching?.score || data.stats?.trackerScore || 0
         };
       })
     );
@@ -134,7 +134,7 @@ export default function SquadAndAimView({ onSelectPlayer }) {
 
   return (
     <div className="space-y-6 animate-fade-in select-none">
-      {/* SECTION 1: 5'Lİ ARKADAŞ LİGİ (BOZKURT SQUAD) */}
+      {/* SECTION 1: 5'Lİ ARKADAŞ LİGİ (WINGMAN SQUAD) */}
       <div className="rounded-2xl bg-[#0d121c] border border-white/10 p-5 space-y-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

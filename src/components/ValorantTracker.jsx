@@ -41,14 +41,14 @@ import {
   EncountersView,
   ComparePlayersModal,
   ObsOverlayModal,
-  BozkurtScoreCoachingCard,
+  WingmanScoreCoachingCard,
   LiveRadiantLeaderboardView,
   LiveRiotRadarView,
   DailySessionCard,
   SharePlayerCardModal,
   DiscordWebhookModal,
   SeasonHistoryCard
-} from './BozkurtProWidgets';
+} from './WingmanProWidgets';
 import {
   TrackerAccuracyCard,
   TrackerRolesCard,
@@ -176,7 +176,7 @@ export default function ValorantTracker({
   const isPlayerFavorited = (() => {
     if (!playerData) return false;
     try {
-      const favs = JSON.parse(localStorage.getItem('bozkurt_fav_players_v1') || '[]');
+      const favs = JSON.parse(localStorage.getItem('wingman_fav_players_v1') || '[]');
       return favs.some(
         (p) => `${p.name}#${p.tag}`.toLowerCase() === `${playerData.name}#${playerData.tag}`.toLowerCase()
       );
@@ -188,7 +188,7 @@ export default function ValorantTracker({
   const handleToggleFavorite = () => {
     if (!playerData) return;
     try {
-      const key = 'bozkurt_fav_players_v1';
+      const key = 'wingman_fav_players_v1';
       const favs = JSON.parse(localStorage.getItem(key) || '[]');
       const id = `${playerData.name}#${playerData.tag}`.toLowerCase();
       const exists = favs.some((p) => `${p.name}#${p.tag}`.toLowerCase() === id);
@@ -1028,8 +1028,8 @@ export default function ValorantTracker({
                 {/* Live MMR / RR (KP) History Chart */}
                 <MmrHistoryChartCard mmrHistory={playerData.mmrHistory} />
 
-                {/* BOZKURT Score (0-1000) & Smart Match Coaching */}
-                <BozkurtScoreCoachingCard coaching={playerData.bozkurtCoaching} />
+                {/* WINGMAN Score (0-1000) & Smart Match Coaching */}
+                <WingmanScoreCoachingCard coaching={playerData.wingmanCoaching} />
 
                 {/* Last 20 Matches Summary + 8-Match Score Strip (Screenshot 5 Top) */}
                 <TrackerRecentStripCard

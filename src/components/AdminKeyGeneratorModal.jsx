@@ -25,7 +25,7 @@ import {
   resetAndReassignKey
 } from '../services/licenseService';
 
-const ADMIN_PIN_STORAGE_KEY = '_bozkurt_admin_pin_v1';
+const ADMIN_PIN_STORAGE_KEY = '_wingman_admin_pin_v1';
 
 function getActiveAdminPin() {
   try {

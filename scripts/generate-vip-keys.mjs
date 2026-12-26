@@ -67,7 +67,7 @@ if (!resolvedSecret && !opts.allowFallback) {
   process.exit(1);
 }
 
-const secret = resolvedSecret || 'BOZKURT_GG_MASTER_HMAC_2026';
+const secret = resolvedSecret || 'WINGMAN_GG_MASTER_HMAC_2026';
 const outDir = path.join(rootDir, 'vip-stok-kodlari');
 fs.mkdirSync(outDir, { recursive: true });
 

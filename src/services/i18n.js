@@ -1,7 +1,7 @@
 // WINGMAN.GG Automatic Localization (TR for Turkey, EN for International users)
 
 export function detectDefaultLanguage() {
-  const saved = localStorage.getItem('bozkurt_lang');
+  const saved = localStorage.getItem('wingman_lang');
   if (saved === 'tr' || saved === 'en') return saved;
   const navLang = (navigator.language || navigator.userLanguage || 'tr').toLowerCase();
   return navLang.startsWith('tr') ? 'tr' : 'en';

@@ -54,7 +54,7 @@ export default function ValorantLandingView({ onSelectPlayer, onStartLiveRadar }
   // Personal per-device recent & favorite searches stored in localStorage
   const [recentPlayers, setRecentPlayers] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bozkurt_recent_players_v1') || '[]');
+      return JSON.parse(localStorage.getItem('wingman_recent_players_v1') || '[]');
     } catch {
       return [];
     }
@@ -62,7 +62,7 @@ export default function ValorantLandingView({ onSelectPlayer, onStartLiveRadar }
 
   const [favoritePlayers, setFavoritePlayers] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bozkurt_fav_players_v1') || '[]');
+      return JSON.parse(localStorage.getItem('wingman_fav_players_v1') || '[]');
     } catch {
       return [];
     }
@@ -81,11 +81,11 @@ export default function ValorantLandingView({ onSelectPlayer, onStartLiveRadar }
     if (activeTab === 'favorites') {
       const updated = favoritePlayers.filter((_, i) => i !== idx);
       setFavoritePlayers(updated);
-      try { localStorage.setItem('bozkurt_fav_players_v1', JSON.stringify(updated)); } catch (_) {}
+      try { localStorage.setItem('wingman_fav_players_v1', JSON.stringify(updated)); } catch (_) {}
     } else {
       const updated = recentPlayers.filter((_, i) => i !== idx);
       setRecentPlayers(updated);
-      try { localStorage.setItem('bozkurt_recent_players_v1', JSON.stringify(updated)); } catch (_) {}
+      try { localStorage.setItem('wingman_recent_players_v1', JSON.stringify(updated)); } catch (_) {}
     }
   };
 

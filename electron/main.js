@@ -16,7 +16,7 @@ const LIVE_APP_CANDIDATES = [
   process.env.WINGMAN_APP_URL,
   'https://wingman-gg.netlify.app',
   'https://wingman-gg.vercel.app',
-  'https://bozkurt-gg.vercel.app'
+  'https://wingman-gg.vercel.app'
 ]
   .filter(Boolean)
   .map((u) => String(u).trim().replace(/\/+$/, ''));
@@ -24,7 +24,7 @@ const LIVE_APP_CANDIDATES = [
 const TRUSTED_APP_HOSTS = new Set([
   'wingman-gg.netlify.app',
   'wingman-gg.vercel.app',
-  'bozkurt-gg.vercel.app',
+  'wingman-gg.vercel.app',
   '127.0.0.1',
   'localhost'
 ]);

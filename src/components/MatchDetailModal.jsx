@@ -192,7 +192,7 @@ export default function MatchDetailModal({ isOpen, onClose, match, onSelectPlaye
   };
 
   const handleSendMatchToDiscord = async () => {
-    const webhookUrl = localStorage.getItem('bozkurt_discord_webhook') || '';
+    const webhookUrl = localStorage.getItem('wingman_discord_webhook') || '';
     if (!webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
       alert('Önce profildeki "Discord Webhook" butonundan sunucu webhook linkini kaydet kanka!');
       return;

@@ -1,7 +1,7 @@
 import { formatRemainingTrial } from './licenseService';
 
-const EVENTS_KEY = 'bozkurt_user_events_v1';
-const READ_AT_KEY = 'bozkurt_notifs_read_at_v1';
+const EVENTS_KEY = 'wingman_user_events_v1';
+const READ_AT_KEY = 'wingman_notifs_read_at_v1';
 
 function timeAgo(ts) {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -21,7 +21,7 @@ export function pushUserNotification({ title, desc }) {
       ...existing.filter((e) => e.title !== title || Date.now() - e.ts > 30000)
     ].slice(0, 12);
     localStorage.setItem(EVENTS_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('bozkurt:notif'));
+    window.dispatchEvent(new CustomEvent('wingman:notif'));
   } catch {}
 }
 
@@ -33,7 +33,7 @@ export function markAllUserNotificationsRead() {
       EVENTS_KEY,
       JSON.stringify(existing.map((e) => ({ ...e, unread: false })))
     );
-    window.dispatchEvent(new CustomEvent('bozkurt:notif'));
+    window.dispatchEvent(new CustomEvent('wingman:notif'));
   } catch {}
 }
 
@@ -90,7 +90,7 @@ export function getPersonalizedNotifications(license) {
 
   // 3. Last searched player personalized card
   try {
-    const recents = JSON.parse(localStorage.getItem('bozkurt_recent_players_v1') || '[]');
+    const recents = JSON.parse(localStorage.getItem('wingman_recent_players_v1') || '[]');
     if (recents.length > 0) {
       const top = recents[0];
       list.push({
@@ -113,7 +113,7 @@ export function getPersonalizedNotifications(license) {
 
   // 4. Referral progress personalized card
   try {
-    const ref = JSON.parse(localStorage.getItem('bozkurt_referral_v1') || '{"count":0}');
+    const ref = JSON.parse(localStorage.getItem('wingman_referral_v1') || '{"count":0}');
     const cnt = Number(ref.count || 0);
     list.push({
       id: 'sys-referral',

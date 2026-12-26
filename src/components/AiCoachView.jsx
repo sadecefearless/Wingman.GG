@@ -74,13 +74,13 @@ const TRIAL_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // 3 Days = 72 Hours = 259,20
 export default function AiCoachView({ activeGame = 'valorant', playerData, isPro, onOpenUpgrade }) {
   const [selectedGame, setSelectedGame] = useState(activeGame || 'valorant');
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [voiceEngine, setVoiceEngine] = useState(() => localStorage.getItem('bozkurt_voice_engine_v2') || 'gemini'); // gemini | custom | google
-  const [geminiVoice, setGeminiVoice] = useState(() => localStorage.getItem('bozkurt_gemini_voice') || 'Puck');
-  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('bozkurt_gemini_key') || '');
+  const [voiceEngine, setVoiceEngine] = useState(() => localStorage.getItem('wingman_voice_engine_v2') || 'gemini'); // gemini | custom | google
+  const [geminiVoice, setGeminiVoice] = useState(() => localStorage.getItem('wingman_gemini_voice') || 'Puck');
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('wingman_gemini_key') || '');
   const [showGeminiKeyBox, setShowGeminiKeyBox] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState('');
   const [isRecording, setIsRecording] = useState(false);
-  const [customAudioUrl, setCustomAudioUrl] = useState(() => localStorage.getItem('bozkurt_custom_voice_clip') || '');
+  const [customAudioUrl, setCustomAudioUrl] = useState(() => localStorage.getItem('wingman_custom_voice_clip') || '');
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatMessages, setChatMessages] = useState([
@@ -239,7 +239,7 @@ export default function AiCoachView({ activeGame = 'valorant', playerData, isPro
           const dataUrl = reader.result;
           setCustomAudioUrl(dataUrl);
           try {
-            localStorage.setItem('bozkurt_custom_voice_clip', dataUrl);
+            localStorage.setItem('wingman_custom_voice_clip', dataUrl);
           } catch (_) {}
           setVoiceStatus('Kendi ses kaydın kaydedildi! Artık "Kendi Sesim" modunda çalacak.');
         };
@@ -820,7 +820,7 @@ export default function AiCoachView({ activeGame = 'valorant', playerData, isPro
                     type="button"
                     onClick={() => {
                       setVoiceEngine(eng.id);
-                      localStorage.setItem('bozkurt_voice_engine_v2', eng.id);
+                      localStorage.setItem('wingman_voice_engine_v2', eng.id);
                       if (eng.id === 'gemini' && !geminiKey && !hasEmbeddedGeminiKey) setShowGeminiKeyBox(true);
                     }}
                     className={`px-2.5 py-1 rounded-md text-[11px] transition cursor-pointer ${
@@ -838,7 +838,7 @@ export default function AiCoachView({ activeGame = 'valorant', playerData, isPro
                     value={geminiVoice}
                     onChange={(e) => {
                       setGeminiVoice(e.target.value);
-                      localStorage.setItem('bozkurt_gemini_voice', e.target.value);
+                      localStorage.setItem('wingman_gemini_voice', e.target.value);
                     }}
                     className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-white font-semibold focus:outline-none focus:border-purple-500 cursor-pointer"
                   >
@@ -882,7 +882,7 @@ export default function AiCoachView({ activeGame = 'valorant', playerData, isPro
                       type="button"
                       onClick={() => {
                         setCustomAudioUrl('');
-                        localStorage.removeItem('bozkurt_custom_voice_clip');
+                        localStorage.removeItem('wingman_custom_voice_clip');
                         setVoiceStatus('Kayıt silindi.');
                       }}
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red/20 text-slate-400 hover:text-val-red transition cursor-pointer"
@@ -925,7 +925,7 @@ export default function AiCoachView({ activeGame = 'valorant', playerData, isPro
                 value={geminiKey}
                 onChange={(e) => {
                   setGeminiKey(e.target.value);
-                  localStorage.setItem('bozkurt_gemini_key', e.target.value);
+                  localStorage.setItem('wingman_gemini_key', e.target.value);
                 }}
                 placeholder="Ücretsiz Google Gemini API Anahtarı (AIza...) — aistudio.google.com/apikey"
                 className="flex-1 w-full bg-black/60 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-400"

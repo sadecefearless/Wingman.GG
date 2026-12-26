@@ -55,13 +55,13 @@ export default function HeaderNav({
   useEffect(() => {
     const refresh = () => setNotifications(getPersonalizedNotifications(license));
     refresh();
-    window.addEventListener('bozkurt:notif', refresh);
-    return () => window.removeEventListener('bozkurt:notif', refresh);
+    window.addEventListener('wingman:notif', refresh);
+    return () => window.removeEventListener('wingman:notif', refresh);
   }, [license]);
 
   const [linkedAccount, setLinkedAccount] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bozkurt_user_account_v1') || '{"riotId":"","steamId":"","eaId":""}');
+      return JSON.parse(localStorage.getItem('wingman_user_account_v1') || '{"riotId":"","steamId":"","eaId":""}');
     } catch {
       return { riotId: '', steamId: '', eaId: '' };
     }
@@ -77,7 +77,7 @@ export default function HeaderNav({
 
   const handleSaveAccount = (e) => {
     e.preventDefault();
-    try { localStorage.setItem('bozkurt_user_account_v1', JSON.stringify(linkedAccount)); } catch (_) {}
+    try { localStorage.setItem('wingman_user_account_v1', JSON.stringify(linkedAccount)); } catch (_) {}
     setAccSavedMsg('Hesap bağlantıları kaydedildi!');
     setTimeout(() => setAccSavedMsg(''), 2000);
   };
@@ -85,7 +85,7 @@ export default function HeaderNav({
   const handleSignOutAccount = () => {
     const empty = { riotId: '', steamId: '', eaId: '' };
     setLinkedAccount(empty);
-    try { localStorage.removeItem('bozkurt_user_account_v1'); } catch (_) {}
+    try { localStorage.removeItem('wingman_user_account_v1'); } catch (_) {}
     setIsAccountOpen(false);
   };
 
@@ -311,7 +311,7 @@ export default function HeaderNav({
                       onClick={() => {
                         const next = notifications.map((item) => (item.id === n.id ? { ...item, unread: false } : item));
                         setNotifications(next);
-                        try { localStorage.setItem('bozkurt_notifs_v2', JSON.stringify(next)); } catch (_) {}
+                        try { localStorage.setItem('wingman_notifs_v2', JSON.stringify(next)); } catch (_) {}
                       }}
                       className={`p-3.5 hover:bg-[#1C212B] transition cursor-pointer ${n.unread ? 'bg-white/[0.03]' : ''}`}
                     >

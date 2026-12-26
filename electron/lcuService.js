@@ -460,10 +460,10 @@ export async function applyRunesToLolClient(champId, role = 'jungle', applySpell
   const build = (entry && (entry[roleKey] || entry.default)) || getRoleFallbackBuild(roleKey);
   const pageName = `WINGMAN: ${champName} ${roleTr}`;
 
-  // 1. Fetch existing rune pages & delete previous WINGMAN/BOZKURT page (or oldest editable page if full)
+  // 1. Fetch existing rune pages & delete previous WINGMAN/WINGMAN page (or oldest editable page if full)
   const pagesRes = await lcuRequest(creds.port, creds.password, 'GET', '/lol-perks/v1/pages');
   const pages = Array.isArray(pagesRes.data) ? pagesRes.data : [];
-  const existingWingman = pages.find((p) => p.isEditable && (String(p.name || '').startsWith('WINGMAN:') || String(p.name || '').startsWith('BOZKURT:')));
+  const existingWingman = pages.find((p) => p.isEditable && (String(p.name || '').startsWith('WINGMAN:') || String(p.name || '').startsWith('WINGMAN:')));
   const editablePages = pages.filter((p) => p.isEditable && p.isDeletable);
 
   if (existingWingman) {
@@ -472,7 +472,7 @@ export async function applyRunesToLolClient(champId, role = 'jungle', applySpell
     await lcuRequest(creds.port, creds.password, 'DELETE', `/lol-perks/v1/pages/${editablePages[0].id}`);
   }
 
-  // 2. Create & select new BOZKURT rune page inside the REAL LoL Client!
+  // 2. Create & select new WINGMAN rune page inside the REAL LoL Client!
   const createRes = await lcuRequest(creds.port, creds.password, 'POST', '/lol-perks/v1/pages', {
     name: pageName,
     primaryStyleId: build.primaryStyleId,
@@ -491,7 +491,7 @@ export async function applyRunesToLolClient(champId, role = 'jungle', applySpell
     spellsApplied = spRes.ok;
   }
 
-  // 4. Automatically push In-Game Shop Item Set (BOZKURT: <Champ> <Role>) into LoL Client!
+  // 4. Automatically push In-Game Shop Item Set (WINGMAN: <Champ> <Role>) into LoL Client!
   let itemSetApplied = false;
   try {
     const meRes = await lcuRequest(creds.port, creds.password, 'GET', '/lol-summoner/v1/current-summoner');
@@ -523,7 +523,7 @@ export async function applyRunesToLolClient(champId, role = 'jungle', applySpell
 
       const existingSetsRes = await lcuRequest(creds.port, creds.password, 'GET', `/lol-item-sets/v1/item-sets/${summonerId}/sets`);
       const prevSets = Array.isArray(existingSetsRes.data?.itemSets) ? existingSetsRes.data.itemSets : [];
-      const cleanedSets = prevSets.filter((s) => !String(s.title || '').startsWith('WINGMAN:') && !String(s.title || '').startsWith('BOZKURT:'));
+      const cleanedSets = prevSets.filter((s) => !String(s.title || '').startsWith('WINGMAN:') && !String(s.title || '').startsWith('WINGMAN:'));
       const newSet = {
         uid: `wingman-${champId}-${roleKey}`,
         title: pageName,

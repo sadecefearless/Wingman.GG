@@ -150,7 +150,7 @@ export default function LolTracker({
   const stats = playerData?.stats || { kda: '—', csPerMin: '—', killParticipation: 0, avgDamage: '—' };
   const topChamps = playerData?.topChampions || [];
   const allMatches = playerData?.recentMatches || [];
-  const coaching = playerData?.bozkurtCoaching || null;
+  const coaching = playerData?.wingmanCoaching || null;
 
   const uniqueChamps = [...new Set(allMatches.map((m) => m.champion).filter(Boolean))];
   const filteredMatches = allMatches.filter((m) => {
@@ -207,7 +207,7 @@ export default function LolTracker({
     ctx.font = 'bold 24px Segoe UI';
     ctx.fillText(`${currentRank.lp || 0} LP  •  ${currentRank.wins}G ${currentRank.losses}M (%${currentRank.winRate})`, 76, 318);
 
-    // BOZKURT Score Box
+    // WINGMAN Score Box
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.fillRect(600, 185, 552, 155);
     ctx.strokeStyle = 'rgba(10,200,185,0.5)';
@@ -262,7 +262,7 @@ export default function LolTracker({
   };
 
   const handleSendLolDiscord = async () => {
-    const webhookUrl = localStorage.getItem('bozkurt_discord_webhook') || '';
+    const webhookUrl = localStorage.getItem('wingman_discord_webhook') || '';
     if (!webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
       alert('Önce Valorant profilindeki "Discord" butonundan Discord Webhook linkini kaydet kanka!');
       return;
@@ -860,7 +860,7 @@ export default function LolTracker({
             </div>
           </div>
 
-          {/* BOZKURT LOL SCORE (0-1000) & SMART COACHING CARD */}
+          {/* WINGMAN LOL SCORE (0-1000) & SMART COACHING CARD */}
           {coaching && (
             <div className="rounded-2xl bg-[#0d121c] border border-lol-gold/25 p-5 space-y-4 shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2">

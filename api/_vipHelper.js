@@ -32,7 +32,7 @@ export function resolveVipPlan(rawPlanInput = 'MONTHLY') {
 }
 
 export function generateBzkKey(tierChar = 'M') {
-  const secret = (process.env.LICENSE_SECRET || 'BOZKURT_GG_MASTER_HMAC_2026').trim();
+  const secret = (process.env.LICENSE_SECRET || 'WINGMAN_GG_MASTER_HMAC_2026').trim();
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const randChars = (len) =>
     Array.from(crypto.randomBytes(len), (b) => alphabet[b % alphabet.length]).join('');

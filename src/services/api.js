@@ -260,7 +260,7 @@ function convertStoredMatchesToParsed(storedList = [], fallbackModeKey = 'compet
     const startedMs = meta.started_at ? new Date(meta.started_at).getTime() : 0;
     const shortDate = formatIsoShortDate(meta.started_at);
 
-    const trs = calcBozkurtScore({
+    const trs = calcWingmanScore({
       acs,
       kd: k / Math.max(d, 1),
       hs: matchHs,
@@ -286,7 +286,7 @@ function convertStoredMatchesToParsed(storedList = [], fallbackModeKey = 'compet
       score: scoreDisplay,
       won,
       trs,
-      grade: getBozkurtGrade(trs).grade,
+      grade: getWingmanGrade(trs).grade,
       badges,
       kd: parseFloat((k / Math.max(d, 1)).toFixed(1)),
       kills: k,
@@ -325,7 +325,7 @@ function mergeParsedMatches(primary = [], secondary = [], limit = 40) {
     .slice(0, limit);
 }
 
-function calcBozkurtScore({ acs = 0, kd = 1, hs = 15, ddDelta = 0, won = false, fk = 0, rounds = 1 }) {
+function calcWingmanScore({ acs = 0, kd = 1, hs = 15, ddDelta = 0, won = false, fk = 0, rounds = 1 }) {
   const acsPart = Math.min(360, acs * 1.15);
   const kdPart = Math.min(260, kd * 145);
   const ddPart = Math.max(-60, Math.min(140, ddDelta * 1.4));
@@ -335,7 +335,7 @@ function calcBozkurtScore({ acs = 0, kd = 1, hs = 15, ddDelta = 0, won = false, 
   return Math.max(120, Math.min(1000, Math.round(acsPart + kdPart + ddPart + hsPart + fkPart + winBonus)));
 }
 
-export function getBozkurtGrade(score = 500) {
+export function getWingmanGrade(score = 500) {
   if (score >= 880) return { grade: 'S+', label: 'Efsanevi', color: 'text-yellow-400', bg: 'bg-yellow-500/15 border-yellow-500/40' };
   if (score >= 760) return { grade: 'S', label: 'Taşıyıcı', color: 'text-cyan-400', bg: 'bg-cyan-500/15 border-cyan-500/40' };
   if (score >= 640) return { grade: 'A', label: 'Güçlü', color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/40' };
@@ -378,7 +378,7 @@ function groupParsedMatchesByDate(list) {
   });
 }
 
-// Parse 100% REAL HenrikDev v3 matches into Tracker.gg widgets + Real Weapons + Duel Matrix + Round Timeline + Bozkurt Score & Coaching
+// Parse 100% REAL HenrikDev v3 matches into Tracker.gg widgets + Real Weapons + Duel Matrix + Round Timeline + Wingman Score & Coaching
 function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanTag, tierInfo, seasonWins, seasonLosses, allActsRecord) {
   if (!Array.isArray(allMatches) || allMatches.length === 0) return null;
 
@@ -620,7 +620,7 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
       const pFd = fdByPuuid[p.puuid] ?? 0;
       const pMk = mkByPuuid[p.puuid] ?? 0;
       const pWon = Boolean(match?.teams?.[(p.team || 'Red').toLowerCase()]?.has_won);
-      const pBozkurt = calcBozkurtScore({
+      const pWingman = calcWingmanScore({
         acs: pAcs,
         kd: pk / Math.max(pd, 1),
         hs: pHs,
@@ -638,7 +638,7 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
         rank: p.currenttier_patched || 'Unranked',
         rankIcon: pTier.icon,
         matchRankIcon: pTier.icon,
-        trs: pBozkurt,
+        trs: pWingman,
         acs: pAcs,
         k: pk,
         d: pd,
@@ -668,7 +668,7 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
     const redTeam = redRaw.map(buildLobbyPlayer).sort((a, b) => b.acs - a.acs);
     const blueTeam = blueRaw.map(buildLobbyPlayer).sort((a, b) => b.acs - a.acs);
 
-    const matchBozkurtScore = calcBozkurtScore({
+    const matchWingmanScore = calcWingmanScore({
       acs,
       kd: k / Math.max(d, 1),
       hs: matchHs,
@@ -696,8 +696,8 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
       rankIcon: resolveTierInfo(me.currenttier_patched || tierInfo.name).icon,
       score: `${roundsWon} : ${roundsLost}`,
       won,
-      trs: matchBozkurtScore,
-      grade: getBozkurtGrade(matchBozkurtScore).grade,
+      trs: matchWingmanScore,
+      grade: getWingmanGrade(matchWingmanScore).grade,
       badges: matchBadges,
       kd: parseFloat((k / Math.max(d, 1)).toFixed(1)),
       kills: k,
@@ -948,9 +948,9 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
     });
   }
 
-  const bozkurtCoaching = {
+  const wingmanCoaching = {
     score: avgTrs,
-    gradeInfo: getBozkurtGrade(avgTrs),
+    gradeInfo: getWingmanGrade(avgTrs),
     attackWr,
     defenseWr,
     attackRecord: `${globalAttackWins}W - ${Math.max(0, globalAttackRounds - globalAttackWins)}L`,
@@ -1032,7 +1032,7 @@ function computeRealStatsFromMatches(allMatches, accountPuuid, cleanName, cleanT
     topAgents,
     topMaps,
     topWeapons,
-    bozkurtCoaching,
+    wingmanCoaching,
     bestMatches,
     encounters,
     premierTeam: null,
@@ -1292,7 +1292,7 @@ export async function getValorantPlayer(username, tag = 'TR1', apiKey = null, re
         topAgents: [],
         topMaps: [],
         topWeapons: [],
-        bozkurtCoaching: null,
+        wingmanCoaching: null,
         roles: [],
         bestMatches: [],
         premierTeam: null,
@@ -1365,7 +1365,7 @@ export async function getValorantPlayer(username, tag = 'TR1', apiKey = null, re
     topAgents: [],
     topMaps: [],
     topWeapons: [],
-    bozkurtCoaching: null,
+    wingmanCoaching: null,
     roles: [],
     bestMatches: [],
     premierTeam: null,
@@ -1492,7 +1492,7 @@ export async function getValorantLeaderboard(region = 'eu', apiKey = null) {
 
 const DDRAGON_VER = '15.1.1';
 
-function calcLolBozkurtScore({ kdaVal = 2.5, csPerMin = 6.5, kp = 55, winRate = 50 }) {
+function calcLolWingmanScore({ kdaVal = 2.5, csPerMin = 6.5, kp = 55, winRate = 50 }) {
   const kdaPart = Math.min(340, kdaVal * 72);
   const csPart = Math.min(260, csPerMin * 30);
   const kpPart = Math.min(220, kp * 3.1);
@@ -1501,8 +1501,8 @@ function calcLolBozkurtScore({ kdaVal = 2.5, csPerMin = 6.5, kp = 55, winRate = 
 }
 
 export function buildLolCoaching({ kdaVal, csPerMin, kp, winRate, topChamp }) {
-  const score = calcLolBozkurtScore({ kdaVal, csPerMin, kp, winRate });
-  const gradeInfo = getBozkurtGrade(score);
+  const score = calcLolWingmanScore({ kdaVal, csPerMin, kp, winRate });
+  const gradeInfo = getWingmanGrade(score);
   const tips = [];
   if (csPerMin >= 7.5) {
     tips.push({ type: 'positive', title: `Harika Farm (${csPerMin} CS/dk)`, text: 'Minyon skorun lig ortalamasının üstünde; altın avantajını ejder ve kule baskısına çevir.' });
@@ -1561,7 +1561,7 @@ export async function getLolPlayer(username, tag = 'TR1', apiKey = null, region 
           const p = json.profile;
           return {
             ...p,
-            bozkurtCoaching: buildLolCoaching({
+            wingmanCoaching: buildLolCoaching({
               kdaVal: p.stats?.kdaNum || 0,
               csPerMin: p.stats?.csPerMin || 0,
               kp: p.stats?.killParticipation || 0,
@@ -1711,7 +1711,7 @@ export async function getLolPlayer(username, tag = 'TR1', apiKey = null, region 
             killParticipation: avgKp,
             avgDamage: avgDmg.toLocaleString('tr-TR')
           },
-          bozkurtCoaching: buildLolCoaching({ kdaVal: kdaNum, csPerMin: csPerMinNum, kp: avgKp, winRate, topChamp: topChampions[0] }),
+          wingmanCoaching: buildLolCoaching({ kdaVal: kdaNum, csPerMin: csPerMinNum, kp: avgKp, winRate, topChamp: topChampions[0] }),
           topChampions,
           recentMatches
         };
@@ -1735,7 +1735,7 @@ export async function getLolPlayer(username, tag = 'TR1', apiKey = null, region 
       isShowcaseDemo: true,
       errorCode: serverErrorCode || 'DEMO_PRESET',
       errorMessage: serverErrorMessage || 'Örnek Esporcu Vitrin Profili (Canlı Riot API için sunucuda RIOT_API_KEY gerekir).',
-      bozkurtCoaching: buildLolCoaching({ kdaVal: kdaNum, csPerMin: csPerMinNum, kp: kpNum, winRate: wrNum, topChamp: preset.topChampions?.[0] })
+      wingmanCoaching: buildLolCoaching({ kdaVal: kdaNum, csPerMin: csPerMinNum, kp: kpNum, winRate: wrNum, topChamp: preset.topChampions?.[0] })
     };
   }
 
@@ -1756,7 +1756,7 @@ export async function getLolPlayer(username, tag = 'TR1', apiKey = null, region 
     stats: { kda: '—', kdaNum: 0, csPerMin: '—', killParticipation: 0, avgDamage: '—' },
     topChampions: [],
     recentMatches: [],
-    bozkurtCoaching: null
+    wingmanCoaching: null
   };
 }
 

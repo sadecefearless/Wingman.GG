@@ -3,11 +3,11 @@ import { APP_CONFIG } from '../config';
 
 const STORAGE_KEY = '_vlr_sec_lic_token_v1';
 const HWID_KEY = '_vlr_hwid_device_token';
-const ADMIN_VAULT_KEY = '_bozkurt_admin_keys_vault_v3';
+const ADMIN_VAULT_KEY = '_wingman_admin_keys_vault_v3';
 const REVOKED_KEYS_KEY = '_vlr_revoked_keys_list_v1';
-const GOOGLE_EMAIL_KEY = 'bozkurt_vip_google_email';
-const PC_TRIAL_KEY = '_bozkurt_pc_vip_trial_3d_v1';
-const PC_TRIAL_PROMPTED_KEY = '_bozkurt_pc_trial_prompted_v1';
+const GOOGLE_EMAIL_KEY = 'wingman_vip_google_email';
+const PC_TRIAL_KEY = '_wingman_pc_vip_trial_3d_v1';
+const PC_TRIAL_PROMPTED_KEY = '_wingman_pc_trial_prompted_v1';
 export const PC_TRIAL_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // 3 Gün (72 Saat)
 
 export function getSavedGoogleEmail() {
@@ -561,7 +561,7 @@ export async function validateLicenseOnline(rawKey, googleEmail = '') {
               key: cleanKey,
               tier: data.tier || 'VIP',
               expires: data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('tr-TR') : '2027-11-26',
-              type: cleanKey.startsWith('BOZKURT-') ? 'ONLINE_HMAC' : 'ONLINE_PAIRED',
+              type: cleanKey.startsWith('WINGMAN-') ? 'ONLINE_HMAC' : 'ONLINE_PAIRED',
               isPro: true,
               verifiedOnline: true,
               hwid,
@@ -689,7 +689,7 @@ export async function redeemKeyForGoogleAccount(rawKey = '', rawEmail = '') {
 // =========================================================================
 // REFER-A-FRIEND (+7 DAYS FREE VIP REWARD SYSTEM)
 // =========================================================================
-const REFERRAL_STORAGE_KEY = 'bozkurt_referral_v1';
+const REFERRAL_STORAGE_KEY = 'wingman_referral_v1';
 
 export function getReferralState() {
   const hwid = getOrCreateHWID();

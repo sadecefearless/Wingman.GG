@@ -12,7 +12,7 @@ dist/
 release/
 .vite/
 
-# Private Local Admin Desktop App (Web admin is in public/bozkurt-yonetim.html)
+# Private Local Admin Desktop App (Web admin is in public/wingman-yonetim.html)
 admin-app/
 
 # Mobile Native Build Caches

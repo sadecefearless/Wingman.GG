@@ -74,10 +74,10 @@ export default function SettingsModal({
               email: cleanEmail,
               licenseKey: licKey,
               payload: {
-                valRecents: JSON.parse(localStorage.getItem('bozkurt_recent_players_v1') || '[]'),
-                lolRecents: JSON.parse(localStorage.getItem('bozkurt_lol_recent_v1') || '[]'),
-                discordWebhook: localStorage.getItem('bozkurt_discord_webhook') || '',
-                lang: localStorage.getItem('bozkurt_lang') || 'tr'
+                valRecents: JSON.parse(localStorage.getItem('wingman_recent_players_v1') || '[]'),
+                lolRecents: JSON.parse(localStorage.getItem('wingman_lol_recent_v1') || '[]'),
+                discordWebhook: localStorage.getItem('wingman_discord_webhook') || '',
+                lang: localStorage.getItem('wingman_lang') || 'tr'
               }
             }
           : { action: 'pull', email: cleanEmail, licenseKey: licKey };
@@ -96,13 +96,13 @@ export default function SettingsModal({
         );
       } else if (action === 'pull' && json?.ok && json?.profile) {
         if (Array.isArray(json.profile.valRecents)) {
-          localStorage.setItem('bozkurt_recent_players_v1', JSON.stringify(json.profile.valRecents));
+          localStorage.setItem('wingman_recent_players_v1', JSON.stringify(json.profile.valRecents));
         }
         if (Array.isArray(json.profile.lolRecents)) {
-          localStorage.setItem('bozkurt_lol_recent_v1', JSON.stringify(json.profile.lolRecents));
+          localStorage.setItem('wingman_lol_recent_v1', JSON.stringify(json.profile.lolRecents));
         }
         if (json.profile.discordWebhook) {
-          localStorage.setItem('bozkurt_discord_webhook', json.profile.discordWebhook);
+          localStorage.setItem('wingman_discord_webhook', json.profile.discordWebhook);
         }
         setSyncMsg('✓ Favoriler ve ayarlar buluttan geri yüklendi!');
       } else {
@@ -116,8 +116,8 @@ export default function SettingsModal({
 
   const handleClearCache = () => {
     try {
-      localStorage.removeItem('bozkurt_recent_players_v1');
-      localStorage.removeItem('bozkurt_user_events_v1');
+      localStorage.removeItem('wingman_recent_players_v1');
+      localStorage.removeItem('wingman_user_events_v1');
       setCacheMsg('Son aramalar ve önbellek temizlendi!');
       setTimeout(() => setCacheMsg(''), 2500);
     } catch {}

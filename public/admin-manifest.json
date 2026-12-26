@@ -2,7 +2,7 @@
   "name": "WINGMAN.GG Yönetici Paneli",
   "short_name": "WINGMAN Admin",
   "description": "WINGMAN.GG VIP Lisans & Satış Yönetim Uygulaması",
-  "start_url": "./bozkurt-yonetim.html",
+  "start_url": "./wingman-yonetim.html",
   "display": "standalone",
   "background_color": "#07090e",
   "theme_color": "#07090e",

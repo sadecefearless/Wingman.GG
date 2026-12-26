@@ -41,7 +41,7 @@ import { detectDefaultLanguage } from './services/i18n';
 
 export default function App() {
   const [lang, setLang] = useState(detectDefaultLanguage());
-  const [theme, setTheme] = useState(() => localStorage.getItem('bozkurt_theme') || 'crimson');
+  const [theme, setTheme] = useState(() => localStorage.getItem('wingman_theme') || 'crimson');
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [commandInput, setCommandInput] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -50,12 +50,12 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('bozkurt_theme', theme);
+    localStorage.setItem('wingman_theme', theme);
   }, [theme]);
 
   const handleToggleLang = (newLang) => {
     setLang(newLang);
-    localStorage.setItem('bozkurt_lang', newLang);
+    localStorage.setItem('wingman_lang', newLang);
   };
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
@@ -86,15 +86,15 @@ export default function App() {
 
   // Global Blitz.gg-style LoL LCU Background Companion State
   const [lolLcuStatus, setLolLcuStatus] = useState(null);
-  const [lolAutoRunes, setLolAutoRunes] = useState(() => localStorage.getItem('bozkurt_lol_auto_runes') !== '0');
-  const [lolAutoSpells, setLolAutoSpells] = useState(() => localStorage.getItem('bozkurt_lol_auto_spells') !== '0');
-  const [lolAutoSwitch, setLolAutoSwitch] = useState(() => localStorage.getItem('bozkurt_lol_auto_switch') !== '0');
+  const [lolAutoRunes, setLolAutoRunes] = useState(() => localStorage.getItem('wingman_lol_auto_runes') !== '0');
+  const [lolAutoSpells, setLolAutoSpells] = useState(() => localStorage.getItem('wingman_lol_auto_spells') !== '0');
+  const [lolAutoSwitch, setLolAutoSwitch] = useState(() => localStorage.getItem('wingman_lol_auto_switch') !== '0');
 
   useEffect(() => {
     try {
-      localStorage.setItem('bozkurt_lol_auto_runes', lolAutoRunes ? '1' : '0');
-      localStorage.setItem('bozkurt_lol_auto_spells', lolAutoSpells ? '1' : '0');
-      localStorage.setItem('bozkurt_lol_auto_switch', lolAutoSwitch ? '1' : '0');
+      localStorage.setItem('wingman_lol_auto_runes', lolAutoRunes ? '1' : '0');
+      localStorage.setItem('wingman_lol_auto_spells', lolAutoSpells ? '1' : '0');
+      localStorage.setItem('wingman_lol_auto_switch', lolAutoSwitch ? '1' : '0');
     } catch (_) {}
   }, [lolAutoRunes, lolAutoSpells, lolAutoSwitch]);
 
@@ -106,7 +106,7 @@ export default function App() {
         const p = res.profile;
         const enriched = {
           ...p,
-          bozkurtCoaching: buildLolCoaching({
+          wingmanCoaching: buildLolCoaching({
             kdaVal: p.stats?.kdaNum || 0,
             csPerMin: p.stats?.csPerMin || 0,
             kp: p.stats?.killParticipation || 0,
@@ -397,7 +397,7 @@ export default function App() {
     // Save to THIS device's personal recent searches in localStorage!
     if (data && data.name) {
       try {
-        const key = 'bozkurt_recent_players_v1';
+        const key = 'wingman_recent_players_v1';
         const existing = JSON.parse(localStorage.getItem(key) || '[]');
         const entry = {
           name: data.name,
@@ -439,7 +439,7 @@ export default function App() {
 
     if (data && data.name && data.isRealLive) {
       try {
-        const key = 'bozkurt_lol_recent_v1';
+        const key = 'wingman_lol_recent_v1';
         const existing = JSON.parse(localStorage.getItem(key) || '[]');
         const entry = { name: data.name, tag: data.tag, rank: data.currentRank?.tier || 'Unranked', avatar: data.avatar, region };
         const filtered = existing.filter((p) => `${p.name}#${p.tag}`.toLowerCase() !== `${entry.name}#${entry.tag}`.toLowerCase());
@@ -539,7 +539,7 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-transparent text-slate-100 font-sans">
-      {/* Top BOZKURT.GG Navigation Bar */}
+      {/* Top WINGMAN.GG Navigation Bar */}
       <HeaderNav
         activeGame={activeGame}
         setActiveGame={handleGameSwitch}
@@ -922,7 +922,7 @@ export default function App() {
               {(() => {
                 let recents = [];
                 try {
-                  recents = JSON.parse(localStorage.getItem('bozkurt_recent_players_v1') || '[]');
+                  recents = JSON.parse(localStorage.getItem('wingman_recent_players_v1') || '[]');
                 } catch (_) {}
                 if (recents.length === 0) {
                   return <div className="text-xs text-slate-500 px-2 py-3">Henüz son aratılan oyuncu yok.</div>;

@@ -254,7 +254,7 @@ export default function ApexTracker() {
   const handleSteamQuickSignIn = () => {
     setPlatform('steam');
     try {
-      const acc = JSON.parse(localStorage.getItem('bozkurt_user_account_v1') || '{}');
+      const acc = JSON.parse(localStorage.getItem('wingman_user_account_v1') || '{}');
       if (acc.steamId) {
         setQuery(acc.steamId);
         runSearch(acc.steamId, 'steam');

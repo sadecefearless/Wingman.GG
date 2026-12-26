@@ -3,12 +3,12 @@ import { getRedisConfig } from './_vipHelper.js';
 
 // Vercel Serverless Function: Cross-Device Cloud Profile Sync (PC <-> Web <-> Mobile)
 // Stores favorite players, recent searches, and custom settings via Upstash Redis REST (when configured).
-const memProfiles = globalThis.__bozkurtCloudProfiles || (globalThis.__bozkurtCloudProfiles = new Map());
+const memProfiles = globalThis.__wingmanCloudProfiles || (globalThis.__wingmanCloudProfiles = new Map());
 
 function makeProfileKey(email, licenseKey) {
-  const secret = (process.env.LICENSE_SECRET || 'BOZKURT_GG_MASTER_HMAC_2026').trim();
+  const secret = (process.env.LICENSE_SECRET || 'WINGMAN_GG_MASTER_HMAC_2026').trim();
   const id = `${String(email || '').trim().toLowerCase()}|${String(licenseKey || '').trim().toUpperCase()}`;
-  return 'bozkurt:sync:' + crypto.createHmac('sha256', secret).update(id).digest('hex').slice(0, 24);
+  return 'wingman:sync:' + crypto.createHmac('sha256', secret).update(id).digest('hex').slice(0, 24);
 }
 
 export default async function handler(req, res) {

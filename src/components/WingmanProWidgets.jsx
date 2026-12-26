@@ -396,7 +396,7 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
 
   const handleSendVsDiscord = async () => {
     if (!playerB) return;
-    const webhookUrl = localStorage.getItem('bozkurt_discord_webhook') || '';
+    const webhookUrl = localStorage.getItem('wingman_discord_webhook') || '';
     if (!webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
       setWheelStatus('ℹ️ Önce Ayarlar/Profil kısmından Discord Webhook eklersen meydan okumayı direkt sunucuna da atabilirsin.');
       return;
@@ -732,9 +732,9 @@ export function ObsOverlayModal({ isOpen, onClose, playerData }) {
 }
 
 // =========================================================================
-// 5. BOZKURT SKORU (0-1000) + HARF NOTU + AKILLI KOÇLUK ANALİZİ (FEATURE 3)
+// 5. WINGMAN SKORU (0-1000) + HARF NOTU + AKILLI KOÇLUK ANALİZİ (FEATURE 3)
 // =========================================================================
-export function BozkurtScoreCoachingCard({ coaching }) {
+export function WingmanScoreCoachingCard({ coaching }) {
   if (!coaching) return null;
   const { score, gradeInfo, attackWr, defenseWr, attackRecord, defenseRecord, fk, fd, aces, quads, tips } = coaching;
   const pct = Math.min(100, Math.max(0, Math.round((score / 1000) * 100)));
@@ -1270,14 +1270,14 @@ export function DailySessionCard({ playerData }) {
 }
 
 // =========================================================================
-// 9. PAYLAŞILABİLİR HD BOZKURT.GG OYUNCU KARTI (.PNG İNDİR) (FEATURE 2)
+// 9. PAYLAŞILABİLİR HD WINGMAN.GG OYUNCU KARTI (.PNG İNDİR) (FEATURE 2)
 // =========================================================================
 export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
   const [downloaded, setDownloaded] = useState(false);
   if (!isOpen || !playerData) return null;
 
-  const score = playerData.bozkurtCoaching?.score || playerData.stats?.trackerScore || 650;
-  const grade = playerData.bozkurtCoaching?.gradeInfo?.grade || 'A';
+  const score = playerData.wingmanCoaching?.score || playerData.stats?.trackerScore || 650;
+  const grade = playerData.wingmanCoaching?.gradeInfo?.grade || 'A';
   const topAgent = playerData.topAgents?.[0]?.name || 'Jett';
 
   const handleDownloadPng = () => {
@@ -1326,7 +1326,7 @@ export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
     ctx.font = 'bold 24px Segoe UI';
     ctx.fillText(`${playerData.currentRank?.rr ?? 0} KP  •  Zirve: ${playerData.peakRank?.ratingText || '—'}`, 76, 318);
 
-    // BOZKURT Score Box
+    // WINGMAN Score Box
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.fillRect(600, 185, 552, 155);
     ctx.strokeStyle = 'rgba(56,189,248,0.45)';
@@ -1458,7 +1458,7 @@ export function SharePlayerCardModal({ isOpen, onClose, playerData }) {
 // 10. DISCORD WEBHOOK ENTEGRASYONU (TEK TIKLA SUNUCUYA PAYLAŞ) (FEATURE 5)
 // =========================================================================
 export function DiscordWebhookModal({ isOpen, onClose, playerData }) {
-  const [webhookUrl, setWebhookUrl] = useState(() => localStorage.getItem('bozkurt_discord_webhook') || '');
+  const [webhookUrl, setWebhookUrl] = useState(() => localStorage.getItem('wingman_discord_webhook') || '');
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -1467,7 +1467,7 @@ export function DiscordWebhookModal({ isOpen, onClose, playerData }) {
   const handleSaveAndSend = async (e) => {
     e.preventDefault();
     const clean = webhookUrl.trim();
-    localStorage.setItem('bozkurt_discord_webhook', clean);
+    localStorage.setItem('wingman_discord_webhook', clean);
     if (!clean.startsWith('https://discord.com/api/webhooks/')) {
       setStatus('Geçerli bir Discord Webhook URL girin (https://discord.com/api/webhooks/...).');
       return;
@@ -1476,8 +1476,8 @@ export function DiscordWebhookModal({ isOpen, onClose, playerData }) {
     setSending(true);
     setStatus('');
     try {
-      const score = playerData.bozkurtCoaching?.score || playerData.stats?.trackerScore || 0;
-      const grade = playerData.bozkurtCoaching?.gradeInfo?.grade || 'A';
+      const score = playerData.wingmanCoaching?.score || playerData.stats?.trackerScore || 0;
+      const grade = playerData.wingmanCoaching?.gradeInfo?.grade || 'A';
       const res = await fetch(clean, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

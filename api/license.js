@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 import { getRedisConfig, getVipOrdersForUser, getGoogleAccount, upsertGoogleAccount, resolveVipPlan } from './_vipHelper.js';
 
-// Vercel Serverless Function: Real BOZKURT.GG License Verification, Generation & PC+Mobile Pairing Server
+// Vercel Serverless Function: Real WINGMAN.GG License Verification, Generation & PC+Mobile Pairing Server
 // Supports:
-//  1) Cryptographic HMAC-SHA256 keys: BOZKURT-<TIER>-<EXP_DAYS>-<NONCE>-<SIG8>
+//  1) Cryptographic HMAC-SHA256 keys: WINGMAN-<TIER>-<EXP_DAYS>-<NONCE>-<SIG8>
 //  2) Legacy/Admin Panel keys: VLR-<TIER>-<CODE4>-<CHECKSUM4> & Preset VIP keys
 //
 // Cross-Device Personal VIP Rule (Flexible Max Devices + Same Wi-Fi / Same Google Anti-Sharing):
@@ -18,11 +18,11 @@ import { getRedisConfig, getVipOrdersForUser, getGoogleAccount, upsertGoogleAcco
 const PRESET_KEYS = {};
 
 // In-memory fallback store (persists across warm serverless invocations)
-const memStore = globalThis.__bozkurtLicenseStore || (globalThis.__bozkurtLicenseStore = new Map());
+const memStore = globalThis.__wingmanLicenseStore || (globalThis.__wingmanLicenseStore = new Map());
 
 async function getKeyRecord(cleanKey) {
   const { url: redisUrl, token: redisToken } = getRedisConfig();
-  const storageKey = `bozkurt:lic:${cleanKey}`;
+  const storageKey = `wingman:lic:${cleanKey}`;
 
   if (redisUrl && redisToken) {
     try {
@@ -43,7 +43,7 @@ async function getKeyRecord(cleanKey) {
 
 async function saveKeyRecord(cleanKey, record) {
   const { url: redisUrl, token: redisToken } = getRedisConfig();
-  const storageKey = `bozkurt:lic:${cleanKey}`;
+  const storageKey = `wingman:lic:${cleanKey}`;
 
   memStore.set(storageKey, record);
 
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const secret = (process.env.LICENSE_SECRET || 'BOZKURT_GG_MASTER_HMAC_2026').trim();
+  const secret = (process.env.LICENSE_SECRET || 'WINGMAN_GG_MASTER_HMAC_2026').trim();
   const adminSecret = (process.env.ADMIN_SECRET || '7788').trim();
   const {
     action = 'verify',
@@ -350,9 +350,9 @@ export default async function handler(req, res) {
           }
         }
       }
-    } else if (redeemKey.startsWith('BOZKURT-')) {
+    } else if (redeemKey.startsWith('WINGMAN-')) {
       const parts = redeemKey.split('-');
-      if (parts.length === 5 && parts[0] === 'BOZKURT') {
+      if (parts.length === 5 && parts[0] === 'WINGMAN') {
         const [prefix, parsedTier, keyDaysStr, nonce, providedSig] = parts;
         const expectedSig = sign(`${prefix}-${parsedTier}-${keyDaysStr}-${nonce}`);
         if (providedSig === expectedSig) {
@@ -450,9 +450,9 @@ export default async function handler(req, res) {
       keyTier = 'Aylık VIP';
       keyDays = 30;
     }
-  } else if (cleanKey.startsWith('BOZKURT-')) {
+  } else if (cleanKey.startsWith('WINGMAN-')) {
     const parts = cleanKey.split('-');
-    if (parts.length !== 5 || parts[0] !== 'BOZKURT') {
+    if (parts.length !== 5 || parts[0] !== 'WINGMAN') {
       return res.status(200).json({ valid: false, message: 'Geçersiz lisans anahtarı formatı.' });
     }
     const [prefix, parsedTier, keyDaysStr, nonce, providedSig] = parts;
