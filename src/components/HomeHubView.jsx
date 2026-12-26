@@ -109,18 +109,25 @@ export default function HomeHubView({
   };
 
   return (
-    <div className="min-h-full text-white font-sans relative">
+    <div className="min-h-full text-white font-sans relative overflow-hidden">
+      {/* Balanced 50/50 Ambient Esports Backdrop */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="absolute -top-24 -left-24 w-[460px] h-[460px] rounded-full bg-[#E63946]/[0.11] blur-[120px]" />
+        <div className="absolute top-24 -right-24 w-[440px] h-[440px] rounded-full bg-cyan-500/[0.08] blur-[120px]" />
+        <div className="absolute -bottom-32 left-1/3 w-[480px] h-[360px] rounded-full bg-[#E5A93C]/[0.06] blur-[130px]" />
+      </div>
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7 relative z-10">
         {/* Atmospheric Hero Search Panel (50/50 Balanced Depth + Clean Crisp Card) */}
-        <section className="relative overflow-hidden rounded-xl border border-white/[0.09] bg-[#121620] shadow-xl">
+        <section className="relative overflow-hidden rounded-xl border border-white/[0.11] bg-[#121723]/85 backdrop-blur-md shadow-2xl">
           {/* Subtle Valorant Map Splash Artwork Backdrop */}
           <img
             src="https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"
             alt=""
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-40 pointer-events-none select-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0C0F16]/95 via-[#0F141E]/85 to-[#0C0F16]/75 pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0F16] via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F18]/92 via-[#0E1420]/78 to-[#0B0F18]/62 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F18]/90 via-transparent to-transparent pointer-events-none" />
 
           <div className="relative z-10 p-5 sm:p-7 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -227,7 +234,7 @@ export default function HomeHubView({
                   key={idx}
                   type="button"
                   onClick={() => onSearchPlayer('valorant', `${p.name}#${p.tag}`)}
-                  className="px-3 py-2.5 rounded-lg bg-[#141923]/90 hover:bg-[#1C2230] border border-white/[0.08] hover:border-white/20 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                  className="px-3 py-2.5 rounded-lg bg-[#131926]/80 backdrop-blur-sm hover:bg-[#1B2334] border border-white/[0.08] hover:border-white/20 flex items-center justify-between gap-3 text-left transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
@@ -329,7 +336,7 @@ export default function HomeHubView({
                   if (item.action === 'maps' && onOpenMaps) onOpenMaps();
                   else if (item.game) onSelectGame(item.game, item.tab);
                 }}
-                className="text-left p-4 rounded-xl bg-[#131823]/90 hover:bg-[#1A202E] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-1.5"
+                className="text-left p-4 rounded-xl bg-[#131824]/80 backdrop-blur-sm hover:bg-[#1A2131] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-1.5"
               >
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-bold ${item.accent} flex items-center gap-1.5`}>

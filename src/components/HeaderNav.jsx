@@ -340,8 +340,8 @@ export default function HeaderNav({
               }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1C212B] hover:bg-[#252B37] border border-white/10 text-slate-100 text-xs font-semibold transition cursor-pointer"
             >
-              <User className="w-3.5 h-3.5 text-white stroke-[1.75]" />
-              <span className="hidden md:inline">
+              <User className="w-3.5 h-3.5 text-white stroke-[1.75] flex-shrink-0" />
+              <span className="hidden md:inline max-w-[115px] truncate">
                 {linkedAccount.riotId
                   ? linkedAccount.riotId.split('#')[0]
                   : license?.googleEmail
