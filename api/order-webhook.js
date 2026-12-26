@@ -471,12 +471,17 @@ async function handleShopierCheckout(req, res) {
 </html>`);
   }
 
-  // Fallback 1: Explicit direct product URL in Vercel Environment Variables
+  // Fallback 1: Explicit direct product URL in Vercel Environment Variables or known Shopier product URLs
+  const DEFAULT_SHOPIER_PRODUCT_URLS = {
+    monthly: 'https://www.shopier.com/54333841',
+    annual: 'https://www.shopier.com/54334517'
+  };
   const upperKey = planKey.toUpperCase();
   const envDirectUrl = (
     (lang === 'en' ? process.env[`SHOPIER_USD_URL_${upperKey}`] || process.env[`VITE_SHOPIER_USD_${upperKey}_URL`] : '') ||
     process.env[`SHOPIER_URL_${upperKey}`] ||
     process.env[`VITE_SHOPIER_${upperKey}_URL`] ||
+    DEFAULT_SHOPIER_PRODUCT_URLS[planKey] ||
     ''
   ).trim();
   if (envDirectUrl) {
@@ -503,7 +508,7 @@ async function handleShopierCallback(req, res) {
 
   const shopierSecret = (process.env.SHOPIER_API_SECRET || '').trim();
   const body = parseBody(req);
-  const host = req.headers.host || 'wingman-gg.vercel.app';
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'wingman-gg.vercel.app').split(',')[0].trim();
   const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
   const appOrigin = `${proto}://${host}`;
 
@@ -611,18 +616,31 @@ async function handleShopierCallback(req, res) {
     );
   }
 
-  // Mode B: Shopier OSB Server-to-Server Notification (res + signature)
+  // Mode B: Shopier OSB Server-to-Server Notification (res + hash/signature)
   const encodedRes = String(body.res || '').trim();
-  const signature = String(body.signature || '').trim();
+  const signature = String(body.hash || body.signature || '').trim();
+  const osbUsername = (process.env.SHOPIER_OSB_USERNAME || process.env.SHOPIER_API_KEY || '').trim();
+  const osbPassword = (process.env.SHOPIER_OSB_PASSWORD || shopierSecret || '').trim();
 
   if (!encodedRes || !signature) return res.status(400).send('missing parameters');
 
-  if (shopierSecret) {
-    const expectedSig = crypto
-      .createHmac('sha256', shopierSecret)
-      .update(encodedRes)
-      .digest('hex');
-    if (expectedSig.toLowerCase() !== signature.toLowerCase()) {
+  if (osbPassword) {
+    const hashCandidates = [];
+    if (osbUsername) hashCandidates.push(`${encodedRes}${osbUsername}`);
+    hashCandidates.push(encodedRes);
+
+    const sigLower = signature.toLowerCase();
+    const matched = hashCandidates.some((payload) => {
+      const expected = crypto.createHmac('sha256', osbPassword).update(payload).digest('hex').toLowerCase();
+      if (expected.length !== sigLower.length) return false;
+      try {
+        return crypto.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(sigLower, 'utf8'));
+      } catch {
+        return false;
+      }
+    });
+
+    if (!matched) {
       return res.status(403).send('invalid signature');
     }
   }
@@ -630,7 +648,14 @@ async function handleShopierCallback(req, res) {
   try {
     const decodedJson = JSON.parse(Buffer.from(encodedRes, 'base64').toString('utf8'));
     const status = String(decodedJson?.status || '').toLowerCase();
-    if (status && status !== 'success') return res.status(200).send('success');
+    const isTestPing =
+      Boolean(decodedJson?.istest) ||
+      status === 'test' ||
+      String(decodedJson?.orderid || '').toLowerCase().includes('test');
+    if (isTestPing || (status && status !== 'success')) {
+      res.setHeader('Content-Type', 'text/plain');
+      return res.status(200).send('success');
+    }
 
     const customerEmail = String(decodedJson?.email || '').trim().toLowerCase();
     const firstListProduct = Array.isArray(decodedJson?.productlist) ? decodedJson.productlist[0] : null;
@@ -642,6 +667,10 @@ async function handleShopierCallback(req, res) {
       ''
     ).trim();
     const priceVal = parseFloat(decodedJson?.price || decodedJson?.total_order_value || '0') || 0;
+    if (priceVal > 0 && priceVal < 20 && /test|deneme/i.test(rawName)) {
+      res.setHeader('Content-Type', 'text/plain');
+      return res.status(200).send('success');
+    }
 
     let planHint = rawName;
     if (!planHint || (!/month|ayl|annual|yıl|year/i.test(planHint) && priceVal > 0)) {

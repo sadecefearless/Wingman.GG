@@ -538,7 +538,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#090B0E] text-slate-100 font-sans">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-transparent text-slate-100 font-sans">
       {/* Top BOZKURT.GG Navigation Bar */}
       <HeaderNav
         activeGame={activeGame}
@@ -612,11 +612,12 @@ export default function App() {
 
       {/* Main Content Area */}
       {activeView === 'home' ? (
-        <main className="flex-1 overflow-y-auto pb-24 lg:pb-0 bg-[#090B0E]">
+        <main className="flex-1 overflow-y-auto pb-24 lg:pb-0 bg-transparent">
           <ErrorBoundary>
             <HomeHubView
-              onSelectGame={(gameId) => {
+              onSelectGame={(gameId, tabId = 'overview') => {
                 handleGameSwitch(gameId);
+                if (tabId) setActiveTab(tabId);
               }}
               onSearchPlayer={(gameId, query) => {
                 setActiveView('game');
@@ -637,7 +638,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'download' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 pb-24 lg:pb-10 bg-[#090B0E]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 pb-24 lg:pb-10 bg-transparent">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <DownloadView
@@ -648,7 +649,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'premium' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#090B0E]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-transparent">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <PremiumView
@@ -660,7 +661,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : activeView === 'maps' ? (
-        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#090B0E]">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-10 bg-transparent">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ValorantMapsView
@@ -674,7 +675,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
       ) : (
-        <div className="flex flex-1 overflow-hidden bg-[#090B0E]">
+        <div className="flex flex-1 overflow-hidden bg-transparent">
           {/* Sidebar */}
           <Sidebar
             activeGame={activeGame}
@@ -689,7 +690,7 @@ export default function App() {
           />
 
           {/* Dynamic Content View */}
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 pb-24 lg:pb-6 bg-[#090B0E]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 pb-24 lg:pb-6 bg-transparent">
             <div className="max-w-6xl mx-auto">
               <ErrorBoundary>
                 <Suspense fallback={<PageLoader />}>

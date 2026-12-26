@@ -11,7 +11,8 @@ import {
   Gauge,
   ArrowRight,
   Clock,
-  Map
+  Map,
+  Radar
 } from 'lucide-react';
 
 const ACTIVE_GAMES = [
@@ -21,6 +22,9 @@ const ACTIVE_GAMES = [
     subtitle: 'Canlı maç geçmişi, 2D ısı haritası ve 1v1 istatistik karşılaştırma',
     tag: 'CANLI API',
     icon: Crosshair,
+    topBorder: 'border-t-[#E63946]',
+    badgeColor: 'text-[#22C55E]',
+    features: ['Maç Geçmişi', '1v1 Çarkı', 'Lineup & Nişangah'],
     art: 'https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png'
   },
   {
@@ -29,15 +33,50 @@ const ACTIVE_GAMES = [
     subtitle: 'Canlı maç takibi, şampiyon dizilimi ve LCU rün aktarımı',
     tag: 'CANLI API',
     icon: Swords,
+    topBorder: 'border-t-[#E5A93C]',
+    badgeColor: 'text-[#E5A93C]',
+    features: ['Canlı Dedektif', 'Şampiyon Tier List', 'Oto Rün'],
     art: 'https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Quinn_0.jpg'
   }
 ];
 
 const UPCOMING_GAMES = [
-  { id: 'cs2', name: 'Counter-Strike 2', meta: 'Premier & Faceit • Yakında', icon: Bomb },
-  { id: 'apex', name: 'Apex Legends', meta: 'Rank & Hasar • Yakında', icon: Flame },
-  { id: 'fortnite', name: 'Fortnite', meta: 'Arena & K/D • Yakında', icon: Gamepad2 },
-  { id: 'rocketleague', name: 'Rocket League', meta: 'MMR Takibi • Yakında', icon: Gauge }
+  { id: 'cs2', name: 'Counter-Strike 2', meta: 'Premier & Faceit • Yakında', icon: Bomb, color: 'text-amber-400' },
+  { id: 'apex', name: 'Apex Legends', meta: 'Rank & Hasar • Yakında', icon: Flame, color: 'text-rose-400' },
+  { id: 'fortnite', name: 'Fortnite', meta: 'Arena & K/D • Yakında', icon: Gamepad2, color: 'text-purple-400' },
+  { id: 'rocketleague', name: 'Rocket League', meta: 'MMR Takibi • Yakında', icon: Gauge, color: 'text-cyan-400' }
+];
+
+const QUICK_HIGHLIGHTS = [
+  {
+    id: 'roulette',
+    game: 'valorant',
+    tab: 'overview',
+    icon: Swords,
+    emoji: '🎯',
+    title: '1v1 İstatistik Çarkı',
+    desc: 'K/D, ACS ve Win% oranlarını dünyadaki veya Türkiye’deki denk oyuncularla çarpıştır.',
+    accent: 'text-[#F04D59]'
+  },
+  {
+    id: 'maps',
+    action: 'maps',
+    icon: Map,
+    emoji: '🗺️',
+    title: '2D Taktik & Smoke Rehberi',
+    desc: 'Tüm haritalarda ajan smoke, flash ve molly lineup noktalarını canlı planla.',
+    accent: 'text-cyan-400'
+  },
+  {
+    id: 'ai',
+    game: 'valorant',
+    tab: 'aicoach',
+    icon: Bot,
+    emoji: '🤖',
+    title: 'AI Espor Maç Raporu',
+    desc: 'Round kırılımları, ekonomin ve düello verilerinle kişisel oyun koçluğu al.',
+    accent: 'text-[#E5A93C]'
+  }
 ];
 
 export default function HomeHubView({
@@ -69,90 +108,106 @@ export default function HomeHubView({
   };
 
   return (
-    <div className="min-h-full bg-[#090B0E] text-white font-sans">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Compact Riot ID Quick Search Bar */}
-        <section className="bg-[#151921] border border-white/[0.07] rounded-lg p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 pl-2.5 border-l-2 border-white/25">
-              <div>
-                <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight">
+    <div className="min-h-full text-white font-sans relative">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7 relative z-10">
+        {/* Atmospheric Hero Search Panel (50/50 Balanced Depth + Clean Crisp Card) */}
+        <section className="relative overflow-hidden rounded-xl border border-white/[0.09] bg-[#121620] shadow-xl">
+          {/* Subtle Valorant Map Splash Artwork Backdrop */}
+          <img
+            src="https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none select-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0C0F16]/95 via-[#0F141E]/85 to-[#0C0F16]/75 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0F16] via-transparent to-transparent pointer-events-none" />
+
+          <div className="relative z-10 p-5 sm:p-7 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/45 border border-white/10 text-[11px] font-bold text-slate-200">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]" />
+                  </span>
+                  <span>TR &amp; EU Canlı Riot Verisi</span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">
                   Oyuncu Profili &amp; Canlı Maç Arama
                 </h1>
-                <p className="text-xs text-slate-400">
-                  Valorant veya League of Legends Riot ID girerek detaylı maç verilerini açın.
+                <p className="text-xs sm:text-sm text-slate-300/90 max-w-xl">
+                  Valorant veya League of Legends Riot ID girerek anlık maç verilerini, 1v1 karşılaştırmaları ve AI koç raporunu aç.
                 </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenMaps}
+                  className="px-3 py-1.5 rounded-md bg-[#131823]/90 hover:bg-[#1C2230] border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Map className="w-3.5 h-3.5 stroke-[1.5] text-cyan-400" />
+                  <span>2D Taktik Haritalar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenDownload}
+                  className="px-3 py-1.5 rounded-md bg-[#131823]/90 hover:bg-[#1C2230] border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <MonitorDown className="w-3.5 h-3.5 stroke-[1.5] text-slate-300" />
+                  <span>Masaüstü İndir</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenPremium}
+                  className="px-3.5 py-1.5 rounded-md bg-[#E5A93C] hover:bg-[#d4972a] text-black text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Crown className="w-3.5 h-3.5 stroke-[1.75]" />
+                  <span>VIP</span>
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <form onSubmit={handleQuickSubmit} className="flex flex-col sm:flex-row gap-2.5">
+              <div className="flex items-center bg-[#090C11]/90 border border-white/10 rounded-md p-1 flex-shrink-0">
+                {[
+                  { id: 'valorant', label: 'Valorant' },
+                  { id: 'lol', label: 'LoL' }
+                ].map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSearchGame(g.id)}
+                    className={`px-3.5 py-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                      searchGame === g.id
+                        ? 'bg-[#1F2634] text-white border border-white/10'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 stroke-[1.5] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Riot ID girin (ör. OyuncuAdı#TR1)..."
+                  className="w-full h-11 bg-[#090C11]/90 border border-white/15 rounded-md pl-10 pr-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#E63946] transition"
+                />
+              </div>
+
               <button
-                type="button"
-                onClick={onOpenMaps}
-                className="px-3 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/[0.08] text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+                type="submit"
+                className="h-11 px-6 rounded-md bg-[#E63946] hover:bg-[#CF2E3B] text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
               >
-                <Map className="w-3.5 h-3.5 stroke-[1.5] text-slate-400" />
-                <span>2D Taktik Haritalar</span>
+                <span>Ara</span>
+                <ArrowRight className="w-4 h-4 stroke-[1.75]" />
               </button>
-              <button
-                type="button"
-                onClick={onOpenDownload}
-                className="px-3 py-1.5 rounded-md bg-[#101318] hover:bg-[#1C212B] border border-white/[0.08] text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <MonitorDown className="w-3.5 h-3.5 stroke-[1.5] text-slate-400" />
-                <span>Masaüstü İndir</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenPremium}
-                className="px-3 py-1.5 rounded-md bg-[#E5A93C] hover:bg-[#d4972a] text-black text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <Crown className="w-3.5 h-3.5 stroke-[1.75]" />
-                <span>VIP</span>
-              </button>
-            </div>
+            </form>
           </div>
-
-          <form onSubmit={handleQuickSubmit} className="flex flex-col sm:flex-row gap-2">
-            <div className="flex items-center bg-[#090B0E] border border-white/[0.07] rounded-md p-1 flex-shrink-0">
-              {[
-                { id: 'valorant', label: 'Valorant' },
-                { id: 'lol', label: 'LoL' }
-              ].map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setSearchGame(g.id)}
-                  className={`px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer ${
-                    searchGame === g.id
-                      ? 'bg-[#1C212B] text-white'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 stroke-[1.5] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Riot ID girin (ör. OyuncuAdı#TR1)..."
-                className="w-full h-10 bg-[#090B0E] border border-white/[0.08] rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639] transition"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="h-10 px-5 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
-            >
-              <span>Ara</span>
-              <ArrowRight className="w-3.5 h-3.5 stroke-[1.75]" />
-            </button>
-          </form>
         </section>
 
         {/* Recent Players Strip */}
@@ -171,13 +226,13 @@ export default function HomeHubView({
                   key={idx}
                   type="button"
                   onClick={() => onSearchPlayer('valorant', `${p.name}#${p.tag}`)}
-                  className="px-3 py-2.5 rounded-md bg-[#151921] hover:bg-[#1C212B] border border-white/[0.07] hover:border-white/15 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                  className="px-3 py-2.5 rounded-lg bg-[#141923]/90 hover:bg-[#1C2230] border border-white/[0.08] hover:border-white/20 flex items-center justify-between gap-3 text-left transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={p.avatar}
                       alt=""
-                      className="w-8 h-8 rounded object-cover bg-[#090B0E] border border-white/[0.07] flex-shrink-0"
+                      className="w-8 h-8 rounded object-cover bg-[#090B0E] border border-white/[0.08] flex-shrink-0"
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">
@@ -194,13 +249,16 @@ export default function HomeHubView({
           </section>
         )}
 
-        {/* Active 2 Core Games (Clean Official Artwork + Dark Mask Overlay) */}
-        <section className="space-y-2.5">
+        {/* Active 2 Core Games (Vibrant Official Artwork + Crisp Vignette) */}
+        <section className="space-y-3">
           <div className="flex items-center justify-between pl-2.5 border-l-2 border-white/25">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
               Aktif Oyunlar
             </h2>
-            <span className="text-[11px] text-slate-500">Canlı Riot API</span>
+            <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Radar className="w-3.5 h-3.5 text-[#22C55E]" />
+              Canlı Riot API
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -210,30 +268,44 @@ export default function HomeHubView({
                 <div
                   key={g.id}
                   onClick={() => onSelectGame(g.id)}
-                  className="group relative h-44 rounded-lg overflow-hidden border border-white/[0.08] hover:border-white/25 bg-[#151921] cursor-pointer transition"
+                  className={`group relative h-52 rounded-xl overflow-hidden border border-white/[0.09] border-t-2 ${g.topBorder} hover:border-white/25 bg-[#131823] cursor-pointer transition`}
                 >
                   <img
                     src={g.art}
                     alt={g.name}
-                    className="absolute right-0 top-0 h-full w-3/5 object-cover object-top opacity-45 group-hover:opacity-65 transition duration-300"
+                    className="absolute right-0 top-0 h-full w-3/5 object-cover object-top opacity-75 group-hover:opacity-95 group-hover:scale-105 transition duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#101318] via-[#101318]/90 to-[#101318]/30" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#0E121B] via-[#0E121B]/90 to-[#0E121B]/25" />
 
                   <div className="relative z-10 h-full p-5 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#090B0E] border border-white/10 text-[#22C55E]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+                      <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-black/50 border border-white/10 ${g.badgeColor}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                         {g.tag}
                       </span>
-                      <Icon className="w-4 h-4 text-slate-400 stroke-[1.5]" />
+                      <Icon className="w-4 h-4 text-slate-300 stroke-[1.5]" />
                     </div>
 
-                    <div className="space-y-1 max-w-[75%]">
-                      <h3 className="font-['Teko'] text-3xl font-bold tracking-wide text-white leading-none">
-                        {g.name}
-                      </h3>
-                      <p className="text-xs text-slate-400 leading-snug">{g.subtitle}</p>
-                      <div className="pt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-300 group-hover:text-white transition">
+                    <div className="space-y-2 max-w-[74%]">
+                      <div>
+                        <h3 className="font-['Teko'] text-4xl font-bold tracking-wide text-white leading-none">
+                          {g.name}
+                        </h3>
+                        <p className="text-xs text-slate-300 leading-snug mt-1">{g.subtitle}</p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {g.features.map((feat) => (
+                          <span
+                            key={feat}
+                            className="text-[10px] px-2 py-0.5 rounded bg-white/[0.07] border border-white/10 text-slate-200 font-medium"
+                          >
+                            {feat}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="pt-1 inline-flex items-center gap-1 text-xs font-bold text-white group-hover:translate-x-0.5 transition">
                         <span>Aç</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </div>
@@ -243,6 +315,32 @@ export default function HomeHubView({
               );
             })}
           </div>
+        </section>
+
+        {/* Platform Highlights */}
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {QUICK_HIGHLIGHTS.map((item) => {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.action === 'maps' && onOpenMaps) onOpenMaps();
+                  else if (item.game) onSelectGame(item.game, item.tab);
+                }}
+                className="text-left p-4 rounded-xl bg-[#131823]/90 hover:bg-[#1A202E] border border-white/[0.08] hover:border-white/20 transition cursor-pointer space-y-1.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-bold ${item.accent} flex items-center gap-1.5`}>
+                    <span>{item.emoji}</span>
+                    <span>{item.title}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{item.desc}</p>
+              </button>
+            );
+          })}
         </section>
 
         {/* Compact Upcoming Games Strip */}
@@ -258,12 +356,12 @@ export default function HomeHubView({
               return (
                 <div
                   key={g.id}
-                  className="px-3 py-2.5 rounded-md bg-[#101318] border border-white/[0.06] flex items-center gap-2.5 opacity-75"
+                  className="px-3.5 py-2.5 rounded-lg bg-[#11151E]/85 border border-white/[0.07] flex items-center gap-2.5"
                 >
-                  <Icon className="w-4 h-4 text-slate-500 stroke-[1.5] flex-shrink-0" />
+                  <Icon className={`w-4 h-4 ${g.color} stroke-[1.5] flex-shrink-0`} />
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-300 truncate">{g.name}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{g.meta}</div>
+                    <div className="text-xs font-semibold text-slate-200 truncate">{g.name}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{g.meta}</div>
                   </div>
                 </div>
               );

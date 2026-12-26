@@ -36,7 +36,7 @@ export default function Sidebar({
 
   // Games supported in the Multi-Game Hub
   const gameList = [
-    { id: 'valorant', name: 'VALORANT', icon: Crosshair, live: true, accent: 'text-[#DC4A4E]', activeBorder: 'border-white/20' },
+    { id: 'valorant', name: 'VALORANT', icon: Crosshair, live: true, accent: 'text-[#F04D59]', activeBorder: 'border-white/20' },
     { id: 'lol', name: 'LoL', icon: Swords, live: true, accent: 'text-[#E5A93C]', activeBorder: 'border-[#E5A93C]/45' },
     { id: 'cs2', name: 'CS2', icon: Bomb, disabled: true, beta: true },
     { id: 'fortnite', name: 'Fortnite', icon: Gamepad2, disabled: true, beta: true },
@@ -154,12 +154,12 @@ export default function Sidebar({
                     onClick={() => handleTabClick(item)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition cursor-pointer ${
                       isActive
-                        ? 'bg-[#1C212B] text-white border-l-2 border-l-[#D13639] font-semibold'
+                        ? 'bg-[#1C212B] text-white border-l-2 border-l-[#E63946] font-semibold'
                         : 'text-slate-300 hover:bg-[#151921] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 stroke-[1.5] flex-shrink-0 ${isActive ? 'text-[#DC4A4E]' : 'text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 stroke-[1.5] flex-shrink-0 ${isActive ? 'text-[#F04D59]' : 'text-slate-400'}`} />
                       <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge ? (

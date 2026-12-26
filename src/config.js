@@ -31,8 +31,8 @@ export const APP_CONFIG = {
   CHECKOUT_URL: (import.meta.env.VITE_CHECKOUT_URL || '').trim(),
   SHOPIER_URL: (import.meta.env.VITE_SHOPIER_URL || 'https://www.shopier.com/wingmangg').trim(),
   SHOPIER_PLAN_URLS: {
-    monthly: (import.meta.env.VITE_SHOPIER_MONTHLY_URL || '').trim(),
-    annual: (import.meta.env.VITE_SHOPIER_ANNUAL_URL || '').trim()
+    monthly: (import.meta.env.VITE_SHOPIER_MONTHLY_URL || 'https://www.shopier.com/54333841').trim(),
+    annual: (import.meta.env.VITE_SHOPIER_ANNUAL_URL || 'https://www.shopier.com/54334517').trim()
   },
   SHOPIER_USD_PLAN_URLS: {
     monthly: (import.meta.env.VITE_SHOPIER_USD_MONTHLY_URL || '').trim(),

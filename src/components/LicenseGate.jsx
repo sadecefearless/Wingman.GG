@@ -322,7 +322,7 @@ export default function LicenseGate({
                 value={googleEmail}
                 onChange={(e) => setGoogleEmail(e.target.value)}
                 placeholder={isEn ? 'name@gmail.com' : 'adiniz@gmail.com'}
-                className="w-full h-10 bg-[#090B0E] border border-white/10 rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639] transition"
+                className="w-full h-10 bg-[#090B0E] border border-white/10 rounded-md pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#E63946] transition"
               />
             </div>
 
@@ -348,7 +348,7 @@ export default function LicenseGate({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-10 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full h-10 rounded-md bg-[#E63946] hover:bg-[#CF2E3B] text-white font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading && (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

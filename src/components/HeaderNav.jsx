@@ -128,7 +128,7 @@ export default function HeaderNav({
   const isPro = license?.isPro;
 
   const games = [
-    { id: 'valorant', name: 'Valorant', icon: Crosshair, color: 'text-[#DC4A4E]', live: true },
+    { id: 'valorant', name: 'Valorant', icon: Crosshair, color: 'text-[#F04D59]', live: true },
     { id: 'lol', name: 'League of Legends', icon: Swords, color: 'text-[#E5A93C]', live: true },
     { id: 'cs2', name: 'CS2', icon: Bomb, color: 'text-amber-500', beta: true, disabled: true },
     { id: 'fortnite', name: 'Fortnite', icon: Gamepad2, color: 'text-purple-400', beta: true, disabled: true },
@@ -139,9 +139,9 @@ export default function HeaderNav({
   return (
     <header className="bg-[#101318] border-b border-white/[0.07] select-none z-50">
       {/* ROW 1: Single crisp 52px Esports Header */}
-      <div className="h-[52px] flex items-center justify-between px-3 sm:px-4 text-xs border-b border-white/[0.05] titlebar-drag-region">
+      <div className="h-[52px] flex items-center justify-between gap-2 px-3 sm:px-4 text-xs border-b border-white/[0.05] titlebar-drag-region">
         {/* Left: WINGMAN.GG Logo & Games List */}
-        <div className="flex items-center gap-4 titlebar-no-drag overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-3 min-w-0 flex-1 titlebar-no-drag overflow-x-auto no-scrollbar">
           <div
             onClick={handleLogoClick}
             className="flex items-center gap-2 cursor-pointer flex-shrink-0 group"
@@ -153,7 +153,7 @@ export default function HeaderNav({
               className="w-6 h-6 rounded-md object-cover border border-white/10"
             />
             <span className="font-black text-white text-lg tracking-wider font-['Teko'] uppercase leading-none">
-              WINGMAN<span className="text-[#D13639]">.GG</span>
+              WINGMAN<span className="text-[#E63946]">.GG</span>
             </span>
           </div>
 
@@ -177,7 +177,7 @@ export default function HeaderNav({
                     g.disabled
                       ? 'text-slate-600 opacity-50 cursor-not-allowed'
                       : isSelected
-                      ? 'bg-[#1C212B] text-white font-bold border-b-2 border-[#D13639] rounded-b-none cursor-pointer'
+                      ? 'bg-[#1C212B] text-white font-bold border-b-2 border-[#E63946] rounded-b-none cursor-pointer'
                       : 'text-slate-400 hover:text-white hover:bg-[#151921] cursor-pointer'
                   }`}
                 >
@@ -208,7 +208,7 @@ export default function HeaderNav({
             title="Tema Rengini Değiştir"
           >
             {[
-              { id: 'crimson', color: '#d13639', label: 'WINGMAN Kırmızı' },
+              { id: 'crimson', color: '#e63946', label: 'WINGMAN Kırmızı' },
               { id: 'cyber', color: '#06b6d4', label: 'Siber Mavi' },
               { id: 'gold', color: '#eab308', label: 'Altın Şampiyon' }
             ].map((th) => (
@@ -280,7 +280,7 @@ export default function HeaderNav({
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D13639] text-[9px] text-white font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#E63946] text-[9px] text-white font-black flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -317,7 +317,7 @@ export default function HeaderNav({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          {n.unread && <span className="w-1.5 h-1.5 rounded-full bg-[#D13639] flex-shrink-0" />}
+                          {n.unread && <span className="w-1.5 h-1.5 rounded-full bg-[#E63946] flex-shrink-0" />}
                           <span className="text-xs font-bold text-white">{n.title}</span>
                         </div>
                         <span className="text-[10px] text-slate-500 whitespace-nowrap tabular-nums">{n.time}</span>
@@ -408,7 +408,7 @@ export default function HeaderNav({
                     value={linkedAccount.riotId}
                     onChange={(e) => setLinkedAccount((p) => ({ ...p, riotId: e.target.value }))}
                     placeholder="Riot ID (örn: Lovesick#1999)"
-                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D13639]"
+                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#E63946]"
                   />
                   <input
                     type="text"
@@ -422,12 +422,12 @@ export default function HeaderNav({
                     value={linkedAccount.eaId}
                     onChange={(e) => setLinkedAccount((p) => ({ ...p, eaId: e.target.value }))}
                     placeholder="EA / Origin ID (Apex)"
-                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D13639]"
+                    className="w-full bg-[#090B0E] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#E63946]"
                   />
                   {accSavedMsg && <div className="text-[11px] font-bold text-[#22C55E]">{accSavedMsg}</div>}
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-md bg-[#D13639] hover:bg-[#B4292D] text-white font-bold text-xs transition cursor-pointer"
+                    className="w-full py-2 rounded-md bg-[#E63946] hover:bg-[#CF2E3B] text-white font-bold text-xs transition cursor-pointer"
                   >
                     ⚡ Hesapları Kaydet
                   </button>
@@ -462,7 +462,7 @@ export default function HeaderNav({
                       <button
                         type="button"
                         onClick={handleSignOutAccount}
-                        className="px-3 py-2 rounded-md bg-white/[0.06] hover:bg-[#D13639] text-slate-300 hover:text-white font-bold transition cursor-pointer"
+                        className="px-3 py-2 rounded-md bg-white/[0.06] hover:bg-[#E63946] text-slate-300 hover:text-white font-bold transition cursor-pointer"
                         title="Bağlı hesapları temizle"
                       >
                         <LogOut className="w-3.5 h-3.5" />
@@ -504,8 +504,8 @@ export default function HeaderNav({
       </div>
 
       {/* ROW 2: Sub-Header Navigation */}
-      <div className="h-10 px-3 sm:px-4 flex items-center justify-between gap-3 text-xs bg-[#0B0E14] border-b border-white/[0.06] overflow-x-auto no-scrollbar titlebar-no-drag">
-        <div className="flex items-center gap-4 h-full titlebar-no-drag">
+      <div className="h-10 px-3 sm:px-4 flex items-center justify-between gap-3 text-xs bg-[#0B0E14] border-b border-white/[0.06] titlebar-no-drag">
+        <div className="flex items-center gap-3.5 h-full min-w-0 flex-1 overflow-x-auto no-scrollbar titlebar-no-drag">
           {/* Compact Inline Search Box + Ctrl+K Hint */}
           <form onSubmit={handleNavSearchSubmit} className="relative hidden md:flex items-center">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
@@ -514,7 +514,7 @@ export default function HeaderNav({
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
               placeholder={lang === 'tr' ? 'Ara (Nick#TR1)...' : 'Search...'}
-              className="w-40 focus:w-52 transition-all bg-[#151921] border border-white/[0.08] rounded-md pl-8 pr-12 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-[#D13639]"
+              className="w-40 focus:w-52 transition-all bg-[#151921] border border-white/[0.08] rounded-md pl-8 pr-12 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-[#E63946]"
             />
             <button
               type="button"
@@ -531,7 +531,7 @@ export default function HeaderNav({
             onClick={() => setActiveView('home')}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'home'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -547,7 +547,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'leaderboard'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -564,7 +564,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'lineups'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -580,7 +580,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1.5 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'live'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -603,7 +603,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center gap-1 font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'aicoach'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -620,7 +620,7 @@ export default function HeaderNav({
             }}
             className={`h-full flex items-center font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'game' && activeTab === 'crosshairs'
-                ? 'text-white border-[#D13639] font-bold'
+                ? 'text-white border-[#E63946] font-bold'
                 : 'text-slate-400 border-transparent hover:text-white'
             }`}
           >
@@ -632,7 +632,7 @@ export default function HeaderNav({
             onClick={() => setActiveView('maps')}
             className={`h-full flex items-center gap-1 font-bold transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeView === 'maps'
-                ? 'text-white border-[#D13639]'
+                ? 'text-white border-[#E63946]'
                 : 'text-slate-300 border-transparent hover:text-white'
             }`}
           >
