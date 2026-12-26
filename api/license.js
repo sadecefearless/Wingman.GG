@@ -140,7 +140,7 @@ export default async function handler(req, res) {
     return res.status(403).json({ ok: false, error: 'Yetkisiz giriş.' });
   }
 
-  // Admin-only key generation endpoint (Sleek format: BZK-XXXX-XXXX-XXXX)
+  // Admin-only key generation endpoint (Sleek format: WGM-XXXX-XXXX-XXXX)
   if (action === 'generate') {
     const providedAdmin = String(req.headers['x-admin-secret'] || '').trim();
     if (providedAdmin !== adminSecret) {
@@ -161,8 +161,8 @@ export default async function handler(req, res) {
             : 'M';
     const part1 = `${tierChar}${randChars(3)}`;
     const part2 = randChars(4);
-    const sig4 = sign(`BZK-${part1}-${part2}`).slice(0, 4);
-    return res.status(200).json({ ok: true, key: `BZK-${part1}-${part2}-${sig4}`, tier: cleanTier, days: expDays });
+    const sig4 = sign(`WGM-${part1}-${part2}`).slice(0, 4);
+    return res.status(200).json({ ok: true, key: `WGM-${part1}-${part2}-${sig4}`, tier: cleanTier, days: expDays });
   }
 
   // Public Google OAuth Client ID discovery (safe public client ID)
@@ -307,18 +307,117 @@ export default async function handler(req, res) {
     });
   }
 
+  // Single-Use Activation Key Redemption -> Permanent Google Account Upgrade (for ItemSatis 24/7 Stock Delivery)
+  if (action === 'redeem-key') {
+    const cleanEmail = normalizeEmail(googleEmail);
+    if (!cleanEmail) {
+      return res.status(200).json({
+        ok: false,
+        message: 'Önce VIP tanımlanacak geçerli bir Google (Gmail) adresi girin.'
+      });
+    }
+
+    const redeemKey = String(key || '').trim().toUpperCase();
+    let rTier = 'Aylık VIP (30 Gün)';
+    let rPlan = 'monthly';
+    let rDays = 30;
+    let sigValid = false;
+
+    if (redeemKey.startsWith('WGM-') || redeemKey.startsWith('BZK-')) {
+      const parts = redeemKey.split('-');
+      if (parts.length === 4 && parts[1].length === 4 && parts[2].length === 4 && parts[3].length === 4) {
+        const [prefix, p1, p2, check] = parts;
+        const expectedHmac4 = sign(`${prefix}-${p1}-${p2}`).slice(0, 4);
+        let sum = 0;
+        const combined = `${p1}${p2}`;
+        for (let i = 0; i < combined.length; i++) sum += combined.charCodeAt(i) * (i + 3);
+        const expectedLocal4 = ((sum % 9000) + 1000).toString();
+        if (check === expectedHmac4 || check === expectedLocal4) {
+          sigValid = true;
+          const tChar = p1[0];
+          if (tChar === 'Y' || tChar === 'V') {
+            rPlan = 'annual';
+            rDays = 365;
+            rTier = 'Yıllık Pro (365 Gün)';
+          } else if (tChar === 'W') {
+            rPlan = 'monthly';
+            rDays = 7;
+            rTier = 'Haftalık VIP (7 Gün)';
+          } else {
+            rPlan = 'monthly';
+            rDays = 30;
+            rTier = 'Aylık VIP (30 Gün)';
+          }
+        }
+      }
+    } else if (redeemKey.startsWith('BOZKURT-')) {
+      const parts = redeemKey.split('-');
+      if (parts.length === 5 && parts[0] === 'BOZKURT') {
+        const [prefix, parsedTier, keyDaysStr, nonce, providedSig] = parts;
+        const expectedSig = sign(`${prefix}-${parsedTier}-${keyDaysStr}-${nonce}`);
+        if (providedSig === expectedSig) {
+          sigValid = true;
+          rDays = parseInt(keyDaysStr, 10) || 30;
+          rPlan = rDays >= 300 ? 'annual' : 'monthly';
+          rTier = rPlan === 'annual' ? 'Yıllık Pro (365 Gün)' : 'Aylık VIP (30 Gün)';
+        }
+      }
+    }
+
+    if (!sigValid) {
+      return res.status(200).json({
+        ok: false,
+        message: 'Aktivasyon kodu doğrulanamadı. Kodu eksiksiz girdiğinizden emin olun.'
+      });
+    }
+
+    const existingRecord = await getKeyRecord(redeemKey);
+    if (existingRecord?.redeemedByEmail && existingRecord.redeemedByEmail !== cleanEmail) {
+      return res.status(200).json({
+        ok: false,
+        code: 'KEY_ALREADY_REDEEMED',
+        message: 'Bu aktivasyon kodu daha önce başka bir Google hesabına tanımlanmış!'
+      });
+    }
+
+    if (!existingRecord?.redeemedByEmail) {
+      await saveKeyRecord(redeemKey, {
+        key: redeemKey,
+        redeemed: true,
+        redeemedByEmail: cleanEmail,
+        redeemedAt: new Date().toISOString(),
+        tier: rTier,
+        days: rDays
+      });
+    }
+
+    const account = await upsertGoogleAccount({
+      email: cleanEmail,
+      plan: rPlan,
+      tierLabel: rTier,
+      days: rDays,
+      orderId: redeemKey,
+      source: 'itemsatis-redeem'
+    });
+    const orders = await getVipOrdersForUser({ email: cleanEmail });
+    return res.status(200).json({
+      ...buildAccountResponse({ account, orders, email: cleanEmail }),
+      message: `${rTier} üyeliğin kalıcı olarak ${cleanEmail} Google hesabına tanımlandı!`
+    });
+  }
+
   // Public License Key Verification
   const cleanKey = String(key || '').trim().toUpperCase();
   let keyTier = '';
   let keyDays = 30;
 
-  if (cleanKey.startsWith('BZK-')) {
+  if (cleanKey.startsWith('WGM-') || cleanKey.startsWith('BZK-')) {
     const parts = cleanKey.split('-');
     if (parts.length !== 4 || parts[1].length !== 4 || parts[2].length !== 4 || parts[3].length !== 4) {
-      return res.status(200).json({ valid: false, message: 'Geçersiz lisans kodu formatı (Örn: BZK-XXXX-XXXX-XXXX).' });
+      return res.status(200).json({ valid: false, message: 'Geçersiz lisans kodu formatı (Örn: WGM-XXXX-XXXX-XXXX).' });
     }
-    const [, p1, p2, check] = parts;
-    const expectedHmac4 = sign(`BZK-${p1}-${p2}`).slice(0, 4);
+    const [prefix, p1, p2, check] = parts;
+    const expectedHmac4 = sign(`${prefix}-${p1}-${p2}`).slice(0, 4);
     // Also accept local Admin Panel checksum for BZK keys
     let sum = 0;
     const combined = `${p1}${p2}`;
@@ -434,10 +533,10 @@ export default async function handler(req, res) {
       pairedVia = existingDevice.hwid === record.primaryHwid ? 'Kayıtlı Ana Cihaz' : 'Eşleştirilmiş Cihaz';
     } else {
       // New device attempting to use the same VIP key
-      const isDuoKey = cleanKey.startsWith('BZK-D');
+      const isDuoKey = cleanKey.startsWith('WGM-D') || cleanKey.startsWith('BZK-D');
       const maxDevices = isDuoKey ? 2 : Math.max(1, parseInt(process.env.MAX_LICENSE_DEVICES || '2', 10) || 2);
 
-      // Layer 1: Solo keys ALWAYS block different Google accounts (even on same Wi-Fi); Duo (BZK-D...) allows 2 independent friends
+      // Layer 1: Solo keys ALWAYS block different Google accounts (even on same Wi-Fi); Duo (WGM-D...) allows 2 independent friends
       const differentGoogle = Boolean(
         cleanEmail && record.primaryGoogleEmail && cleanEmail !== record.primaryGoogleEmail
       );

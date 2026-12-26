@@ -14,7 +14,7 @@ function renderHealthHtml({ service, version, host, timestamp, checks }) {
     { key: 'henrikApi', label: 'Valorant API (HenrikDev)', desc: 'Canlı rank, K/D ve 100+ maç geçmişi', ok: checks.henrikApi, required: true },
     { key: 'riotLolApi', label: 'League of Legends API (Riot)', desc: 'Sihirdar profili ve canlı maç sorguları', ok: checks.riotLolApi, required: true },
     { key: 'geminiAi', label: 'Gemini AI Motoru', desc: 'Sesli AI Koç, Maç Analizi & LoL Matchup', ok: checks.geminiAi, required: true },
-    { key: 'licenseSecret', label: 'VIP Lisans İmza (LICENSE_SECRET)', desc: 'BZK-... VIP kod üretme ve doğrulama', ok: checks.licenseSecret, required: true },
+    { key: 'licenseSecret', label: 'VIP Lisans İmza (LICENSE_SECRET)', desc: 'WGM-... VIP kod üretme ve doğrulama', ok: checks.licenseSecret, required: true },
     { key: 'upstashRedis', label: 'Upstash Redis (Kalıcı VIP DB)', desc: 'Google hesabı aboneliklerini kalıcı saklama', ok: checks.upstashRedis, required: false },
     { key: 'googleOAuth', label: 'Google ile Tek Tık Giriş (OAuth)', desc: 'Google hesap seçici açılması için GOOGLE_CLIENT_ID', ok: checks.googleOAuth, required: false },
     { key: 'shopierDirectCheckout', label: 'Shopier Direkt Kart Ödeme API', desc: 'Tıklayınca mağaza yerine direkt kart ekranı açar (SHOPIER_API_KEY)', ok: checks.shopierDirectCheckout, required: false },

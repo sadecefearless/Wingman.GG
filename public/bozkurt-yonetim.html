@@ -114,6 +114,27 @@
       </header>
 
       <div class="grid">
+        <div class="card" style="grid-column: 1 / -1; border-color: rgba(16, 185, 129, 0.35);">
+          <h2>👑 Google Hesabına Direkt VIP Tanımla (Kodsuz • İtemSatış / Özel Satış)</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <div>
+              <label for="grantEmailInput">Müşteri Google (Gmail) Adresi</label>
+              <input id="grantEmailInput" type="email" placeholder="musteri@gmail.com" />
+            </div>
+            <div>
+              <label for="grantTierSelect">Paket &amp; Süre</label>
+              <select id="grantTierSelect">
+                <option value="MONTHLY" selected>Aylık VIP (30 Gün • ₺70)</option>
+                <option value="ANNUAL">Yıllık Pro (365 Gün • ₺290)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn green" id="grantBtn" type="button">✅ Google Hesabına VIP Tanımla</button>
+          <div class="result-box" id="grantResultBox">
+            <div style="font-size:12px;color:#34d399;font-weight:700;" id="grantResultText"></div>
+          </div>
+        </div>
+
         <div class="card">
           <h2>⚡ Canlı HMAC VIP Kodu Üret</h2>
           <label for="tierSelect">Paket</label>
@@ -161,13 +182,20 @@
             <button class="btn btn-sm green" type="button" id="bulkGenBtn">⚡ Toplu Üret</button>
             <button class="btn btn-sm" type="button" id="bulkCopyBtn" style="display:none;">📋 Tümünü Kopyala</button>
             <button class="btn btn-sm" type="button" id="bulkTxtBtn" style="display:none;">⬇️ .TXT İndir</button>
+            <button class="btn btn-sm red" type="button" id="bulkClearBtn" style="display:none;">🗑️ Kutuyu Temizle</button>
           </div>
           <textarea id="bulkOut" readonly style="display:none;height:110px;margin-top:10px;font-family:Consolas,monospace;color:#facc15;"></textarea>
         </div>
       </div>
 
       <div class="card" style="margin-top:20px;overflow-x:auto;">
-        <h2>📋 Son Üretilen Kodlar (<span id="cnt">0</span>)</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="margin:0;">📋 Son Üretilen Kodlar (<span id="cnt">0</span>)</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm red" type="button" id="clearBulkOnlyBtn">🗑️ Toplu Stokları Sil</button>
+            <button class="btn btn-sm red" type="button" id="clearAllVaultBtn">⚠️ Tüm Listeyi Sil</button>
+          </div>
+        </div>
         <table>
           <thead>
             <tr><th>VIP Kodu</th><th>Paket</th><th>Müşteri</th><th>Tarih</th><th>İşlem</th></tr>
@@ -212,17 +240,26 @@
           tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:20px;">Henüz kod üretilmedi.</td></tr>';
           return;
         }
-        tb.innerHTML = list.map((x) => `
+        tb.innerHTML = list.map((x, idx) => `
           <tr>
             <td class="mono">${x.key}</td>
             <td>${x.tier}</td>
             <td>${x.note}</td>
             <td style="color:#94a3b8;">${x.date}</td>
-            <td>
-              <button class="btn btn-sm green" onclick="navigator.clipboard.writeText('${x.key}')">Kopyala</button>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm green" onclick="navigator.clipboard.writeText('${x.key}');showToast('Kod kopyalandı!')">Kopyala</button>
+              <button class="btn btn-sm red" onclick="deleteVaultAt(${idx})">Sil</button>
             </td>
           </tr>`).join('');
       }
+
+      window.deleteVaultAt = (idx) => {
+        const list = loadVault();
+        list.splice(idx, 1);
+        saveVault(list);
+        renderVault();
+        showToast('Kod listeden silindi!');
+      };
 
       function unlockUI() {
         document.getElementById('loginWrap').style.display = 'none';
@@ -274,6 +311,32 @@
         location.reload();
       });
 
+      document.getElementById('grantBtn').addEventListener('click', async () => {
+        const email = document.getElementById('grantEmailInput').value.trim().toLowerCase();
+        const tier = document.getElementById('grantTierSelect').value;
+        if (!email || !email.includes('@')) {
+          showToast('Geçerli bir Google e-posta adresi girin.');
+          return;
+        }
+        const days = tier === 'ANNUAL' ? 365 : 30;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'grant-account', googleEmail: email, tier, days })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'VIP tanımlanamadı.');
+          const box = document.getElementById('grantResultBox');
+          document.getElementById('grantResultText').textContent = data.message || `${email} VIP aktif edildi!`;
+          box.style.display = 'block';
+          document.getElementById('grantEmailInput').value = '';
+          showToast('Google hesabına VIP tanımlandı!');
+        } catch (err) {
+          showToast(err.message || 'Hata oluştu');
+        }
+      });
+
       document.getElementById('genBtn').addEventListener('click', async () => {
         const tier = document.getElementById('tierSelect').value;
         const note = document.getElementById('noteInput').value.trim() || 'Müşteri';
@@ -320,6 +383,7 @@
         out.style.display = 'block';
         document.getElementById('bulkCopyBtn').style.display = 'inline-block';
         document.getElementById('bulkTxtBtn').style.display = 'inline-block';
+        document.getElementById('bulkClearBtn').style.display = 'inline-block';
         renderVault();
         showToast(`${count} adet kod üretildi!`);
       });
@@ -333,6 +397,34 @@
         a.href = URL.createObjectURL(new Blob([lastBulk], { type: 'text/plain;charset=utf-8' }));
         a.download = `wingman-stok-${new Date().toISOString().slice(0, 10)}.txt`;
         a.click();
+      });
+      document.getElementById('bulkClearBtn').addEventListener('click', () => {
+        lastBulk = '';
+        const out = document.getElementById('bulkOut');
+        out.value = '';
+        out.style.display = 'none';
+        document.getElementById('bulkCopyBtn').style.display = 'none';
+        document.getElementById('bulkTxtBtn').style.display = 'none';
+        document.getElementById('bulkClearBtn').style.display = 'none';
+        showToast('Toplu stok kutusu temizlendi!');
+      });
+
+      document.getElementById('clearBulkOnlyBtn').addEventListener('click', () => {
+        const list = loadVault();
+        const remaining = list.filter((item) => item.note !== 'Toplu Stok');
+        if (remaining.length === list.length) {
+          showToast('Silinecek toplu stok bulunamadı.');
+          return;
+        }
+        saveVault(remaining);
+        renderVault();
+        showToast('Toplu stok kodları temizlendi!');
+      });
+
+      document.getElementById('clearAllVaultBtn').addEventListener('click', () => {
+        saveVault([]);
+        renderVault();
+        showToast('Tüm liste temizlendi!');
       });
 
       if (adminSecret) {

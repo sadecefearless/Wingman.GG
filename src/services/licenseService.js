@@ -117,7 +117,7 @@ export function saveAdminVault(vault) {
   localStorage.setItem(ADMIN_VAULT_KEY, JSON.stringify(vault));
 }
 
-// Generate New Key with Sleek Format (BZK-XXXX-XXXX-XXXX) and Registration into Vault
+// Generate New Key with Sleek Format (WGM-XXXX-XXXX-XXXX) and Registration into Vault
 export function generateNewKey(tier = 'VIP', claimHours = 48, note = '') {
   const now = new Date();
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -138,7 +138,7 @@ export function generateNewKey(tier = 'VIP', claimHours = 48, note = '') {
     sum += combined.charCodeAt(i) * (i + 3);
   }
   const checkSum = ((sum % 9000) + 1000).toString();
-  const newKey = `BZK-${part1}-${part2}-${checkSum}`;
+  const newKey = `WGM-${part1}-${part2}-${checkSum}`;
 
   const deadline = claimHours > 0 
     ? new Date(now.getTime() + claimHours * 60 * 60 * 1000).toISOString()
@@ -261,9 +261,9 @@ export function validateLicenseKey(rawKey) {
     };
   }
 
-  // 4. Algorithmic Check: New Sleek Format BZK-XXXX-XXXX-XXXX + Legacy VLR/RIFT
+  // 4. Algorithmic Check: New Sleek Format WGM-XXXX-XXXX-XXXX + Legacy BZK / VLR / RIFT
   const parts = key.split('-');
-  if (parts.length === 4 && parts[0] === 'BZK' && parts[1].length === 4 && parts[2].length === 4 && parts[3].length === 4) {
+  if (parts.length === 4 && (parts[0] === 'WGM' || parts[0] === 'BZK') && parts[1].length === 4 && parts[2].length === 4 && parts[3].length === 4) {
     const [, p1, p2, check] = parts;
     let sum = 0;
     const combined = `${p1}${p2}`;
@@ -638,6 +638,54 @@ export async function syncVipOrdersOnline(googleEmail = '') {
   }
 }
 
+// Single-use Activation Key (e.g. ItemSatis 24/7 Stock Delivery) -> Converts Permanently to Google Account VIP
+export async function redeemKeyForGoogleAccount(rawKey = '', rawEmail = '') {
+  const cleanKey = String(rawKey || '').trim().toUpperCase();
+  const cleanEmail = String(rawEmail || getSavedGoogleEmail() || '').trim().toLowerCase();
+
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { ok: false, error: 'Önce geçerli Google (Gmail) e-posta adresinizi girin.' };
+  }
+  if (!cleanKey || cleanKey.length < 8) {
+    return { ok: false, error: 'Lütfen İtemSatış siparişinden aldığınız aktivasyon kodunu girin.' };
+  }
+
+  saveGoogleEmail(cleanEmail);
+  try {
+    const backendBase = APP_CONFIG.BACKEND_URL || '';
+    const resp = await fetch(`${backendBase}/api/license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'redeem-key',
+        key: cleanKey,
+        googleEmail: cleanEmail
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data?.ok && data?.isPro) {
+      const lic = {
+        valid: true,
+        isPro: true,
+        plan: data.plan || 'monthly',
+        tier: data.tier || 'VIP Üyelik',
+        expiresAt: data.expiresAt || 0,
+        expires: data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('tr-TR') : null,
+        googleEmail: cleanEmail,
+        type: 'GOOGLE_ACCOUNT'
+      };
+      saveLicense(lic);
+      return { ok: true, license: lic, orders: data.orders || [], message: data.message };
+    }
+    return {
+      ok: false,
+      error: data?.message || data?.error || 'Aktivasyon kodu doğrulanamadı.'
+    };
+  } catch {
+    return { ok: false, error: 'Sunucuya bağlanılamadı, internet bağlantınızı kontrol edin.' };
+  }
+}
+
 // =========================================================================
 // REFER-A-FRIEND (+7 DAYS FREE VIP REWARD SYSTEM)
 // =========================================================================
@@ -646,7 +694,7 @@ const REFERRAL_STORAGE_KEY = 'bozkurt_referral_v1';
 export function getReferralState() {
   const hwid = getOrCreateHWID();
   const suffix = hwid.replace(/[^A-Z0-9]/g, '').slice(-6).padStart(6, 'X');
-  const myCode = `BZK-REF-${suffix}`;
+  const myCode = `WGM-REF-${suffix}`;
   try {
     const raw = JSON.parse(localStorage.getItem(REFERRAL_STORAGE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
@@ -674,7 +722,7 @@ export function grantBonusVipDays(days = 7, tierLabel = 'Arkadaşını Getir VIP
   const newExpiresAt = baseTime + days * 24 * 60 * 60 * 1000;
   const lic = {
     valid: true,
-    key: current?.key || `BZK-BONUS-${days}D`,
+    key: current?.key || `WGM-BONUS-${days}D`,
     tier: tierLabel,
     expires: new Date(newExpiresAt).toLocaleDateString('tr-TR'),
     bonusExpiresAt: newExpiresAt,
@@ -692,10 +740,10 @@ export function redeemFriendReferralCode(rawCode) {
   const clean = String(rawCode || '').trim().toUpperCase();
   const state = getReferralState();
 
-  if (!/^BZK-REF-[A-Z0-9]{6}$/.test(clean)) {
+  if (!/^(WGM|BZK)-REF-[A-Z0-9]{6}$/.test(clean)) {
     return {
       ok: false,
-      error: 'Geçersiz davet kodu formatı! Örnek format: BZK-REF-A94K2P'
+      error: 'Geçersiz davet kodu formatı! Örnek format: WGM-REF-A94K2P'
     };
   }
   if (clean === state.myCode) {

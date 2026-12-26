@@ -42,11 +42,11 @@ function generateBatch(secret, tierChar, count) {
     const p2 = randChars(4);
     const sig4 = crypto
       .createHmac('sha256', secret)
-      .update(`BZK-${p1}-${p2}`)
+      .update(`WGM-${p1}-${p2}`)
       .digest('hex')
       .slice(0, 4)
       .toUpperCase();
-    const full = `BZK-${p1}-${p2}-${sig4}`;
+    const full = `WGM-${p1}-${p2}-${sig4}`;
     if (!seen.has(full)) {
       seen.add(full);
       keys.push(full);

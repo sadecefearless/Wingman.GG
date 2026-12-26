@@ -41,12 +41,12 @@ export function generateBzkKey(tierChar = 'M') {
   const part2 = randChars(4);
   const sig4 = crypto
     .createHmac('sha256', secret)
-    .update(`BZK-${part1}-${part2}`)
+    .update(`WGM-${part1}-${part2}`)
     .digest('hex')
     .slice(0, 4)
     .toUpperCase();
 
-  return `BZK-${part1}-${part2}-${sig4}`;
+  return `WGM-${part1}-${part2}-${sig4}`;
 }
 
 export async function sendVipLicenseEmail({ customerEmail, key, tierLabel }) {
