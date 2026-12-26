@@ -616,6 +616,96 @@ async function handleShopierCallback(req, res) {
     );
   }
 
+  // Mode C: Shopier Modern REST Webhook (v1 — Personal Access Token / order.created JSON)
+  const webhookHeaderSig = String(
+    req.headers['shopier-signature'] || req.headers['x-shopier-signature'] || ''
+  ).trim();
+  if (!body.res && (webhookHeaderSig || body.event || body.topic || body.lineItems || body.shippingInfo || (body.data && (body.data.id || body.data.order_id || body.data.lineItems)))) {
+    const webhookSecret = (process.env.SHOPIER_WEBHOOK_TOKEN || '').trim();
+    if (webhookSecret && webhookHeaderSig) {
+      const rawPayload = typeof req.body === 'string' ? req.body : JSON.stringify(body);
+      const calcHex = crypto.createHmac('sha256', webhookSecret).update(rawPayload).digest('hex').toLowerCase();
+      const calcB64 = crypto.createHmac('sha256', webhookSecret).update(rawPayload).digest('base64');
+      const sigClean = webhookHeaderSig.replace(/^sha256=/i, '').trim();
+      const validHex = sigClean.length === calcHex.length && sigClean.toLowerCase() === calcHex;
+      const validB64 = sigClean === calcB64;
+      if (!validHex && !validB64) {
+        return res.status(403).json({ ok: false, error: 'Invalid Shopier webhook signature' });
+      }
+    }
+
+    const orderObj = body.data && typeof body.data === 'object' ? body.data : body;
+    const eventName = String(body.event || body.topic || 'order.created').toLowerCase();
+    const orderStatus = String(orderObj.status || orderObj.paymentStatus || '').toLowerCase();
+    if (orderStatus && ['cancelled', 'canceled', 'refunded', 'failed'].includes(orderStatus)) {
+      return res.status(200).json({ ok: true, ignored: true, reason: orderStatus });
+    }
+
+    const customerEmail = String(
+      orderObj.shippingInfo?.email ||
+      orderObj.billingInfo?.email ||
+      orderObj.buyer?.email ||
+      orderObj.customer?.email ||
+      orderObj.email ||
+      ''
+    ).trim().toLowerCase();
+
+    const firstItem = Array.isArray(orderObj.lineItems)
+      ? orderObj.lineItems[0]
+      : Array.isArray(orderObj.items)
+        ? orderObj.items[0]
+        : null;
+    const rawName = String(
+      firstItem?.title ||
+      firstItem?.name ||
+      orderObj.productName ||
+      orderObj.product_name ||
+      ''
+    ).trim();
+    const priceVal = parseFloat(
+      orderObj.totals?.total ||
+      orderObj.totalPrice ||
+      orderObj.total ||
+      orderObj.price ||
+      '0'
+    ) || 0;
+
+    let planHint = rawName;
+    if (!planHint || (!/month|ayl|annual|yıl|year/i.test(planHint) && priceVal > 0)) {
+      planHint = priceVal >= 200 ? 'ANNUAL' : 'MONTHLY';
+    }
+
+    const { planId, tierLabel, days } = resolveVipPlan(planHint);
+    const tierCfg = STOCK_POOL_TIERS.find((t) => t.id === planId) || STOCK_POOL_TIERS[0];
+    const orderIdRest = String(orderObj.id || orderObj.order_id || orderObj.orderNumber || `RST-${Date.now()}`);
+
+    if (customerEmail) {
+      await recordPaidVipOrder({
+        orderId: orderIdRest,
+        planId,
+        tierLabel,
+        days,
+        key: `GOOGLE-${orderIdRest}`,
+        email: customerEmail,
+        priceText: priceVal > 0 ? `${priceVal} TL` : '',
+        source: `shopier-webhook:${eventName}`
+      });
+
+      const emailSent = await sendVipLicenseEmail({ customerEmail, key: `GOOGLE-${orderIdRest}`, tierLabel });
+      const saleText = `🎉 YENİ SHOPİER VIP ÜYELİĞİ!\n• Paket: ${tierLabel}\n• Google Hesabı: ${customerEmail}\n• Sipariş No: #${orderIdRest}\n• Otomatik Mail: ${emailSent ? '✅ Gönderildi' : 'ℹ️ Hesaba bağlandı'}`;
+      await sendLowStockAlert({
+        tierCfg,
+        countBefore: 99,
+        countAfter: 99,
+        added: 0,
+        customText: saleText,
+        customTitle: '🎉 Yeni Shopier VIP Satışı!'
+      });
+    }
+
+    return res.status(200).json({ ok: true, orderId: orderIdRest, email: customerEmail || null, tier: tierLabel });
+  }
+
   // Mode B: Shopier OSB Server-to-Server Notification (res + hash/signature)
   const encodedRes = String(body.res || '').trim();
   const signature = String(body.hash || body.signature || '').trim();
@@ -1036,6 +1126,64 @@ async function handleStockPool(req, res) {
   });
 }
 
+async function handleShopierRegisterWebhook(req, res) {
+  const adminSecret = (process.env.ADMIN_SECRET || process.env.WEBHOOK_SECRET || '').trim();
+  const providedSecret = String(req.headers['x-webhook-secret'] || req.query?.secret || '').trim();
+  if (adminSecret && providedSecret !== adminSecret) {
+    return res.status(403).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  const pat = (process.env.SHOPIER_PAT || '').trim();
+  if (!pat) {
+    return res.status(400).json({
+      ok: false,
+      error: 'SHOPIER_PAT env var missing. Add your Shopier Personal Access Token to Vercel first.'
+    });
+  }
+
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'wingman-gg.netlify.app').split(',')[0].trim();
+  const targetUrl = `https://${host.includes('vercel.app') ? 'wingman-gg.netlify.app' : host}/api/shopier-callback`;
+  const headers = {
+    Authorization: `Bearer ${pat}`,
+    'Content-Type': 'application/json',
+    Accept: 'application/json'
+  };
+
+  try {
+    const listResp = await fetch('https://api.shopier.com/v1/webhooks', { headers });
+    const existingList = await listResp.json().catch(() => null);
+    const items = Array.isArray(existingList) ? existingList : Array.isArray(existingList?.data) ? existingList.data : [];
+    const already = items.find((w) => String(w.url || '').includes('/api/shopier-callback'));
+    if (already) {
+      return res.status(200).json({ ok: true, alreadyRegistered: true, webhook: already, targetUrl });
+    }
+
+    let createResp = await fetch('https://api.shopier.com/v1/webhooks', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ event: 'order.created', url: targetUrl })
+    });
+    let createData = await createResp.json().catch(() => null);
+
+    if (!createResp.ok) {
+      createResp = await fetch('https://api.shopier.com/v1/webhooks', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ topic: 'order.created', url: targetUrl })
+      });
+      createData = await createResp.json().catch(() => null);
+    }
+
+    return res.status(createResp.ok ? 200 : createResp.status).json({
+      ok: createResp.ok,
+      targetUrl,
+      response: createData
+    });
+  } catch (err) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Shopier API error' });
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -1047,6 +1195,7 @@ export default async function handler(req, res) {
   if (provider === 'paytr-callback') return handlePaytrCallback(req, res);
   if (provider === 'shopier-checkout') return handleShopierCheckout(req, res);
   if (provider === 'shopier-callback') return handleShopierCallback(req, res);
+  if (provider === 'shopier-register-webhook') return handleShopierRegisterWebhook(req, res);
   if (provider === 'stock-pool') return handleStockPool(req, res);
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
