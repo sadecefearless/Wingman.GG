@@ -87,7 +87,9 @@ function normalizeDeviceType(raw) {
 function buildAccountResponse({ account, orders = [], email, name = '', avatar = '' }) {
   const now = Date.now();
   const isPaidActive = Boolean(
-    account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now
+    account &&
+      (account.plan === 'monthly' || account.plan === 'annual' || account.plan === 'lifetime') &&
+      Number(account.expiresAt || 0) > now
   );
   return {
     ok: true,
@@ -282,13 +284,23 @@ export default async function handler(req, res) {
     const mergedOrders = account?.orders?.length ? account.orders : orders;
     let activeLicense = null;
 
-    if (account && (account.plan === 'monthly' || account.plan === 'annual') && Number(account.expiresAt || 0) > now) {
+    if (
+      account &&
+      (account.plan === 'monthly' || account.plan === 'annual' || account.plan === 'lifetime') &&
+      Number(account.expiresAt || 0) > now
+    ) {
       activeLicense = {
         valid: true,
         isPro: true,
         plan: account.plan,
-        tier: account.tierLabel || (account.plan === 'annual' ? 'Yıllık Pro (365 Gün)' : 'Aylık VIP (30 Gün)'),
-        days: account.plan === 'annual' ? 365 : 30,
+        tier:
+          account.tierLabel ||
+          (account.plan === 'lifetime'
+            ? 'Sınırsız VIP (Ömür Boyu)'
+            : account.plan === 'annual'
+              ? 'Yıllık Pro (365 Gün)'
+              : 'Aylık VIP (30 Gün)'),
+        days: account.plan === 'lifetime' ? 36500 : account.plan === 'annual' ? 365 : 30,
         expiresAt: Number(account.expiresAt),
         verifiedOnline: true,
         autoSynced: true,

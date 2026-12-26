@@ -25,6 +25,16 @@ export function getRedisConfig(env = process.env) {
 
 export function resolveVipPlan(rawPlanInput = 'MONTHLY') {
   const rawPlan = String(rawPlanInput || 'MONTHLY').toUpperCase();
+  if (
+    rawPlan.includes('LIFETIME') ||
+    rawPlan.includes('SINIRSIZ') ||
+    rawPlan.includes('OMUR') ||
+    rawPlan.includes('ÖMÜR') ||
+    rawPlan.includes('FOREVER') ||
+    rawPlan === 'VIP'
+  ) {
+    return { tierChar: 'V', planId: 'lifetime', tierLabel: 'Sınırsız VIP (Ömür Boyu)', days: 36500 };
+  }
   if (rawPlan.includes('ANNUAL') || rawPlan.includes('YILLIK') || rawPlan.includes('YEAR') || rawPlan.includes('365')) {
     return { tierChar: 'Y', planId: 'annual', tierLabel: 'Yıllık Pro (365 Gün)', days: 365 };
   }
@@ -156,7 +166,7 @@ export async function upsertGoogleAccount({
   let nextPlan = plan;
   let nextTier = tierLabel;
 
-  if (plan === 'monthly' || plan === 'annual') {
+  if (plan === 'monthly' || plan === 'annual' || plan === 'lifetime') {
     const baseTime = existing.expiresAt && existing.expiresAt > now ? existing.expiresAt : now;
     nextExpiresAt = baseTime + (Number(days) || 30) * 24 * 60 * 60 * 1000;
   } else {
@@ -166,7 +176,7 @@ export async function upsertGoogleAccount({
   }
 
   const nextOrders =
-    orderId && (plan === 'monthly' || plan === 'annual')
+    orderId && (plan === 'monthly' || plan === 'annual' || plan === 'lifetime')
       ? [
           {
             orderId,
@@ -214,7 +224,8 @@ export async function recordPaidVipOrder({
     : '';
   const cleanHwid = String(hwid || '').trim().slice(0, 64);
   const now = Date.now();
-  const normalizedPlan = String(planId || '').toLowerCase().includes('annual') ? 'annual' : 'monthly';
+  const rawP = String(planId || '').toLowerCase();
+  const normalizedPlan = rawP.includes('lifetime') ? 'lifetime' : rawP.includes('annual') ? 'annual' : 'monthly';
 
   if (cleanEmail) {
     await upsertGoogleAccount({

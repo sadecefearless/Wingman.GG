@@ -114,21 +114,16 @@
       </header>
 
       <div class="grid">
-        <div class="card" style="grid-column: 1 / -1; border-color: rgba(16, 185, 129, 0.35);">
-          <h2>👑 Google Hesabına Direkt VIP Tanımla (Kodsuz • İtemSatış / Özel Satış)</h2>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
-            <div>
-              <label for="grantEmailInput">Müşteri Google (Gmail) Adresi</label>
-              <input id="grantEmailInput" type="email" placeholder="musteri@gmail.com" />
-            </div>
-            <div>
-              <label for="grantTierSelect">Paket &amp; Süre</label>
-              <select id="grantTierSelect">
-                <option value="MONTHLY" selected>Aylık VIP (30 Gün • ₺70)</option>
-                <option value="ANNUAL">Yıllık Pro (365 Gün • ₺290)</option>
-              </select>
-            </div>
-          </div>
+        <div class="card" style="border-color: rgba(16, 185, 129, 0.35);">
+          <h2>👑 Google Hesabına Direkt VIP Tanımla (Kodsuz)</h2>
+          <label for="grantEmailInput">Müşteri / Arkadaş Google (Gmail) Adresi</label>
+          <input id="grantEmailInput" type="email" placeholder="arkadasim@gmail.com" />
+          <label for="grantTierSelect">Paket &amp; Süre</label>
+          <select id="grantTierSelect">
+            <option value="MONTHLY" selected>Aylık VIP (30 Gün • ₺70)</option>
+            <option value="ANNUAL">Yıllık Pro (365 Gün • ₺290)</option>
+            <option value="LIFETIME">👑 Sınırsız VIP (Ömür Boyu • Arkadaşa Özel)</option>
+          </select>
           <button class="btn green" id="grantBtn" type="button">✅ Google Hesabına VIP Tanımla</button>
           <div class="result-box" id="grantResultBox">
             <div style="font-size:12px;color:#34d399;font-weight:700;" id="grantResultText"></div>
@@ -136,37 +131,13 @@
         </div>
 
         <div class="card">
-          <h2>⚡ Canlı HMAC VIP Kodu Üret</h2>
-          <label for="tierSelect">Paket</label>
-          <select id="tierSelect">
-            <option value="VIP">VIP Sınırsız (Ömür Boyu • ₺490)</option>
-            <option value="ANNUAL">Yıllık Pro (365 Gün • ₺290)</option>
-            <option value="MONTHLY" selected>Aylık VIP (30 Gün • ₺69)</option>
-            <option value="WEEKLY">Haftalık VIP (7 Gün • ₺29)</option>
-          </select>
-          <label for="noteInput">Müşteri Adı / Not</label>
-          <input id="noteInput" type="text" placeholder="Örn: Ahmet (Shopier / Discord)" />
-          <button class="btn btn-gold" id="genBtn" type="button">✨ Sunucudan VIP Kodu Üret</button>
-          <div class="result-box" id="resultBox">
-            <div style="font-size:11px;color:#34d399;font-weight:700;">SUNUCU İMZALI VIP KODU HAZIR!</div>
-            <div class="result-key" id="resultKey"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-sm green" type="button" id="copyCodeBtn">📋 Kodu Kopyala</button>
-              <button class="btn btn-sm" type="button" id="copyMsgBtn">💬 Müşteri Mesajını Kopyala</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>📦 Toplu Stok Üret (.TXT)</h2>
+          <h2>📦 İtemSatış Toplu Stok Kodu Üret (.TXT)</h2>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div>
               <label for="bulkTier">Paket</label>
               <select id="bulkTier">
-                <option value="WEEKLY">Haftalık</option>
-                <option value="MONTHLY" selected>Aylık</option>
-                <option value="ANNUAL">Yıllık</option>
-                <option value="VIP">Sınırsız VIP</option>
+                <option value="MONTHLY" selected>Aylık VIP (30 Gün)</option>
+                <option value="ANNUAL">Yıllık Pro (365 Gün)</option>
               </select>
             </div>
             <div>
@@ -209,8 +180,7 @@
 
     <script>
       const VAULT_KEY = 'wingman_web_admin_vault_v1';
-      let adminSecret = sessionStorage.getItem('bzk_web_admin_sec') || '';
-      let lastKey = null;
+      let adminSecret = sessionStorage.getItem('wgm_web_admin_sec') || '';
       let lastBulk = '';
 
       const showToast = (m) => {
@@ -221,16 +191,12 @@
       };
 
       const tierMeta = (t) =>
-        t === 'VIP' ? { label: 'VIP Sınırsız', days: 3650 }
+        t === 'LIFETIME' ? { label: 'Sınırsız VIP (Ömür Boyu)', days: 36500 }
         : t === 'ANNUAL' ? { label: 'Yıllık Pro', days: 365 }
-        : t === 'WEEKLY' ? { label: 'Haftalık VIP', days: 7 }
         : { label: 'Aylık VIP', days: 30 };
 
       const loadVault = () => { try { return JSON.parse(localStorage.getItem(VAULT_KEY) || '[]'); } catch { return []; } };
       const saveVault = (v) => localStorage.setItem(VAULT_KEY, JSON.stringify(v));
-
-      const msgText = (k, label) =>
-        `🦅 WINGMAN.GG ${label} kodun hazır!\n\n🔑 VIP Kodun: ${k}\n\nUygulamada Premium / VIP sekmesinden aktif edebilirsin. Aynı Wi-Fi veya aynı Google hesabıyla hem PC'de hem telefonunda kullanabilirsin!`;
 
       function renderVault() {
         const list = loadVault();
@@ -296,7 +262,7 @@
           const ok = await verifySecret(sec);
           if (ok) {
             adminSecret = sec;
-            sessionStorage.setItem('bzk_web_admin_sec', sec);
+            sessionStorage.setItem('wgm_web_admin_sec', sec);
             unlockUI();
           } else {
             document.getElementById('loginErr').textContent = 'Hatalı yönetici şifresi.';
@@ -307,7 +273,7 @@
       });
 
       document.getElementById('logoutBtn').addEventListener('click', () => {
-        sessionStorage.removeItem('bzk_web_admin_sec');
+        sessionStorage.removeItem('wgm_web_admin_sec');
         location.reload();
       });
 
@@ -318,7 +284,7 @@
           showToast('Geçerli bir Google e-posta adresi girin.');
           return;
         }
-        const days = tier === 'ANNUAL' ? 365 : 30;
+        const days = tier === 'LIFETIME' ? 36500 : tier === 'ANNUAL' ? 365 : 30;
         try {
           const res = await fetch('/api/license', {
             method: 'POST',
@@ -335,33 +301,6 @@
         } catch (err) {
           showToast(err.message || 'Hata oluştu');
         }
-      });
-
-      document.getElementById('genBtn').addEventListener('click', async () => {
-        const tier = document.getElementById('tierSelect').value;
-        const note = document.getElementById('noteInput').value.trim() || 'Müşteri';
-        const m = tierMeta(tier);
-        try {
-          const key = await requestServerKey(tier);
-          lastKey = { key, tier: m.label };
-          const v = loadVault();
-          v.unshift({ key, tier: m.label, note, date: new Date().toLocaleString('tr-TR') });
-          saveVault(v);
-          document.getElementById('resultKey').textContent = key;
-          document.getElementById('resultBox').style.display = 'block';
-          document.getElementById('noteInput').value = '';
-          renderVault();
-          showToast('Sunucu imzalı VIP kodu üretildi!');
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
-
-      document.getElementById('copyCodeBtn').addEventListener('click', () => {
-        if (lastKey) { navigator.clipboard.writeText(lastKey.key); showToast('Kod kopyalandı!'); }
-      });
-      document.getElementById('copyMsgBtn').addEventListener('click', () => {
-        if (lastKey) { navigator.clipboard.writeText(msgText(lastKey.key, lastKey.tier)); showToast('Mesaj kopyalandı!'); }
       });
 
       document.getElementById('bulkGenBtn').addEventListener('click', async () => {
