@@ -649,14 +649,73 @@ export function ComparePlayersModal({ isOpen, onClose, playerA }) {
   );
 }
 
-// 4. STREAMER OBS OVERLAY PREVIEW MODAL
+// 4. STREAMER OBS / KICK / TWITCH OVERLAY STUDIO MODAL (CAFCAFLI PRO VERSİYON)
+const OBS_THEMES = [
+  {
+    id: 'crimson',
+    label: '🔥 Wingman Kızıl',
+    border: 'border-[#E63946]/70',
+    glow: 'shadow-[0_0_32px_rgba(230,57,70,0.45)]',
+    bg: 'bg-gradient-to-r from-[#17090d]/95 via-black/90 to-[#110a0f]/95',
+    brandColor: 'text-[#F04D59]',
+    barColor: 'from-[#E63946] to-[#F04D59]',
+    dotColor: 'bg-[#E63946]'
+  },
+  {
+    id: 'kick',
+    label: '💚 Kick Yeşil',
+    border: 'border-[#53FC18]/75',
+    glow: 'shadow-[0_0_32px_rgba(83,252,24,0.4)]',
+    bg: 'bg-gradient-to-r from-[#071507]/95 via-black/90 to-[#0a140c]/95',
+    brandColor: 'text-[#53FC18]',
+    barColor: 'from-[#53FC18] to-emerald-400',
+    dotColor: 'bg-[#53FC18]'
+  },
+  {
+    id: 'twitch',
+    label: '💜 Twitch Mor',
+    border: 'border-[#9146FF]/80',
+    glow: 'shadow-[0_0_32px_rgba(145,70,255,0.45)]',
+    bg: 'bg-gradient-to-r from-[#150a26]/95 via-black/90 to-[#110a1c]/95',
+    brandColor: 'text-[#A970FF]',
+    barColor: 'from-[#9146FF] to-fuchsia-400',
+    dotColor: 'bg-[#9146FF]'
+  },
+  {
+    id: 'radiant',
+    label: '👑 Radiant Altın',
+    border: 'border-[#E5A93C]/80',
+    glow: 'shadow-[0_0_34px_rgba(229,169,60,0.5)]',
+    bg: 'bg-gradient-to-r from-[#1c1406]/95 via-black/90 to-[#140e06]/95',
+    brandColor: 'text-[#E5A93C]',
+    barColor: 'from-[#E5A93C] to-yellow-300',
+    dotColor: 'bg-[#E5A93C]'
+  },
+  {
+    id: 'cyber',
+    label: '⚡ Cyber Neon',
+    border: 'border-cyan-400/80',
+    glow: 'shadow-[0_0_34px_rgba(34,211,238,0.45)]',
+    bg: 'bg-gradient-to-r from-[#061821]/95 via-black/90 to-[#19091c]/95',
+    brandColor: 'text-cyan-300',
+    barColor: 'from-cyan-400 to-rose-400',
+    dotColor: 'bg-cyan-400'
+  }
+];
+
 export function ObsOverlayModal({ isOpen, onClose, playerData }) {
   const [copied, setCopied] = useState(false);
+  const [obsThemeId, setObsThemeId] = useState('kick');
+  const [showStreakDots, setShowStreakDots] = useState(true);
 
   if (!isOpen || !playerData) return null;
 
+  const activeTheme = OBS_THEMES.find((t) => t.id === obsThemeId) || OBS_THEMES[0];
   const lastChange = playerData.mmrHistory?.[0]?.change;
-  const overlayText = `WINGMAN.GG | ${playerData.name}#${playerData.tag} • ${playerData.currentRank?.ratingText || '—'} (${playerData.currentRank?.rr ?? 0} KP) | ${playerData.stats?.wins ?? 0}W - ${playerData.stats?.losses ?? 0}L (%${playerData.stats?.winRate ?? 0})`;
+  const rrVal = Math.max(0, Math.min(100, Number(playerData.currentRank?.rr ?? 54)));
+  const recentDots = (playerData.recentMatches || []).slice(0, 5).map((m) => m.result === 'VICTORY');
+  const displayDots = recentDots.length > 0 ? recentDots : [true, true, false, true, true];
+  const overlayText = `WINGMAN.GG | ${playerData.name}#${playerData.tag} • ${playerData.currentRank?.ratingText || '—'} (${rrVal} KP) | ${playerData.stats?.wins ?? 0}W - ${playerData.stats?.losses ?? 0}L (%${playerData.stats?.winRate ?? 0}) | K/D ${playerData.stats?.kd ?? 0}`;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(overlayText);
@@ -670,61 +729,122 @@ export function ObsOverlayModal({ isOpen, onClose, playerData }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#0d121c] border border-white/15 p-6 space-y-5 shadow-2xl"
+        className="w-full max-w-xl rounded-2xl bg-[#0d121c] border border-white/15 p-6 space-y-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
             <Tv className="w-5 h-5 text-val-red" />
-            <h3 className="text-base font-black text-white">Yayıncı OBS Overlay Kartı</h3>
+            <div>
+              <h3 className="text-base font-black text-white">Yayıncı OBS / Kick / Twitch Overlay Stüdyosu</h3>
+              <p className="text-[11px] text-slate-400">Canlı yayın teması seç, OBS ekranında şık rank kutunu göster!</p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red text-slate-300 hover:text-white transition">
+          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-white/5 hover:bg-val-red text-slate-300 hover:text-white transition cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Live OBS Card Preview */}
+        {/* Theme Picker */}
+        <div className="flex flex-wrap gap-1.5">
+          {OBS_THEMES.map((th) => (
+            <button
+              key={th.id}
+              type="button"
+              onClick={() => setObsThemeId(th.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                obsThemeId === th.id
+                  ? 'bg-white/15 border-white/40 text-white'
+                  : 'bg-black/40 border-white/10 text-slate-400 hover:text-white'
+              }`}
+            >
+              {th.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Cafcaflı Live OBS Card Preview */}
         <div className="p-6 rounded-2xl bg-[radial-gradient(circle_at_top_left,_#1e293b,_#020617)] border border-dashed border-white/20 flex items-center justify-center">
-          <div className="flex items-center gap-4 px-5 py-3 rounded-2xl bg-black/85 border border-val-red/40 shadow-[0_0_25px_rgba(255,70,85,0.3)]">
-            <img src={playerData.currentRank?.icon} alt="" className="w-12 h-12 object-contain" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-black text-val-red tracking-wider font-['Teko'] uppercase">
-                  WINGMAN.GG
-                </span>
-                <span className="text-xs font-bold text-white">
-                  {playerData.name}#{playerData.tag}
+          <div className={`w-full max-w-md flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all ${activeTheme.bg} ${activeTheme.border} ${activeTheme.glow}`}>
+            <div className="relative flex-shrink-0">
+              <img src={playerData.currentRank?.icon} alt="" className="w-14 h-14 object-contain drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]" />
+              <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${activeTheme.dotColor}`} />
+                <span className={`relative inline-flex rounded-full h-3 w-3 ${activeTheme.dotColor}`} />
+              </span>
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className={`text-xs font-black tracking-wider font-['Teko'] uppercase ${activeTheme.brandColor}`}>
+                    WINGMAN.GG
+                  </span>
+                  <span className="text-xs font-bold text-white truncate">
+                    {playerData.name}#{playerData.tag}
+                  </span>
+                </div>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-white font-black tracking-widest">
+                  CANLI
                 </span>
               </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-base font-black text-white">
-                  {playerData.currentRank?.ratingText}
+
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-lg font-black text-white leading-none">
+                  {playerData.currentRank?.ratingText || 'Elmas 2'}
                 </span>
-                <span className="text-xs font-bold text-cyan-400">
-                  {playerData.currentRank?.rr ?? 0} KP
+                <span className={`text-xs font-black ${activeTheme.brandColor}`}>
+                  {rrVal} KP
                 </span>
                 {lastChange !== undefined && (
-                  <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${lastChange >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-val-red/20 text-val-red'}`}>
+                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${lastChange >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-val-red/20 text-val-red'}`}>
                     {lastChange >= 0 ? `+${lastChange}` : lastChange}
                   </span>
                 )}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
-                Sezon: <strong className="text-emerald-400">{playerData.stats?.wins ?? 0}W</strong> -{' '}
-                <strong className="text-val-red">{playerData.stats?.losses ?? 0}L</strong> (%{playerData.stats?.winRate ?? 0}) •{' '}
-                K/D <strong className="text-white">{playerData.stats?.kd ?? 0}</strong>
+
+              {/* Animated RR Bar */}
+              <div className="w-full h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden">
+                <div className={`h-full bg-gradient-to-r ${activeTheme.barColor}`} style={{ width: `${rrVal}%` }} />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 mt-2">
+                <div className="text-[10px] text-slate-300">
+                  <strong className="text-emerald-400">{playerData.stats?.wins ?? 0}W</strong> -{' '}
+                  <strong className="text-val-red">{playerData.stats?.losses ?? 0}L</strong> (%{playerData.stats?.winRate ?? 0}) •{' '}
+                  K/D <strong className="text-white">{playerData.stats?.kd ?? 0}</strong>
+                </div>
+                {showStreakDots && (
+                  <div className="flex items-center gap-1">
+                    {displayDots.map((win, idx) => (
+                      <span
+                        key={idx}
+                        className={`w-2 h-2 rounded-full ${win ? 'bg-emerald-400' : 'bg-rose-500'}`}
+                        title={win ? 'Zafer' : 'Bozgun'}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
 
+        <div className="flex items-center justify-between text-xs text-slate-300">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={showStreakDots} onChange={(e) => setShowStreakDots(e.target.checked)} className="accent-val-red" />
+            <span>Son 5 Maç W/L Noktalarını Göster</span>
+          </label>
+          <span className="text-[11px] text-slate-400">OBS / Kick / Twitch Uyumlu</span>
+        </div>
+
         <button
           type="button"
           onClick={handleCopy}
-          className="w-full py-2.5 rounded-xl bg-val-red hover:bg-red-600 text-white font-black text-xs flex items-center justify-center gap-2 transition"
+          className="w-full py-2.5 rounded-xl bg-val-red hover:bg-red-600 text-white font-black text-xs flex items-center justify-center gap-2 transition cursor-pointer"
         >
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          <span>{copied ? 'Yayın Metni Kopyalandı!' : 'Canlı Yayın / Discord Durum Metnini Kopyala'}</span>
+          <span>{copied ? 'Yayın Metni Kopyalandı!' : 'Canlı Yayın / OBS Durum Metnini Kopyala'}</span>
         </button>
       </div>
     </div>

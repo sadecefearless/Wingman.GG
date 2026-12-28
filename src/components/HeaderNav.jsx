@@ -24,6 +24,7 @@ import {
   getPersonalizedNotifications,
   markAllUserNotificationsRead
 } from '../services/notificationService';
+import { getActiveProfileFrame } from '../services/frameService';
 
 export default function HeaderNav({
   activeGame,
@@ -126,6 +127,17 @@ export default function HeaderNav({
   };
 
   const isPro = license?.isPro;
+  const [activeFrame, setActiveFrame] = useState(() => getActiveProfileFrame(license));
+
+  useEffect(() => {
+    setActiveFrame(getActiveProfileFrame(license));
+  }, [license]);
+
+  useEffect(() => {
+    const onFrameChanged = () => setActiveFrame(getActiveProfileFrame(license));
+    window.addEventListener('wingman-frame-changed', onFrameChanged);
+    return () => window.removeEventListener('wingman-frame-changed', onFrameChanged);
+  }, [license]);
 
   const games = [
     { id: 'valorant', name: 'Valorant', icon: Crosshair, color: 'text-[#F04D59]', live: true },
@@ -338,9 +350,15 @@ export default function HeaderNav({
                 setIsAccountOpen((v) => !v);
                 setIsNotifOpen(false);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1C212B] hover:bg-[#252B37] border border-white/10 text-slate-100 text-xs font-semibold transition cursor-pointer"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-[#252B37] border text-slate-100 text-xs font-semibold transition cursor-pointer ${activeFrame.pillClass}`}
+              style={{ boxShadow: activeFrame.id !== 'default' ? activeFrame.glowStyle : undefined }}
             >
-              <User className="w-3.5 h-3.5 text-white stroke-[1.75] flex-shrink-0" />
+              <User className="w-3.5 h-3.5 stroke-[1.75] flex-shrink-0" style={{ color: activeFrame.accentColor }} />
+              {activeFrame.badge && (
+                <span className="text-[10px] font-black leading-none" style={{ color: activeFrame.accentColor }}>
+                  {activeFrame.badge}
+                </span>
+              )}
               <span className="hidden md:inline max-w-[115px] truncate">
                 {linkedAccount.riotId
                   ? linkedAccount.riotId.split('#')[0]
@@ -354,7 +372,12 @@ export default function HeaderNav({
               <div className="absolute right-0 mt-2 w-80 rounded-lg bg-[#151921] border border-white/10 shadow-2xl z-[80] overflow-hidden">
                 <div className="p-3.5 bg-[#101318] border-b border-white/[0.07] flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <img src="./icon.png" alt="WINGMAN.GG" className="w-9 h-9 rounded-md border border-white/10 object-cover" />
+                    <img
+                      src="./icon.png"
+                      alt="WINGMAN.GG"
+                      className={`w-9 h-9 rounded-md object-cover ${activeFrame.ringClass}`}
+                      style={{ boxShadow: activeFrame.glowStyle }}
+                    />
                     <div>
                       <div className="text-xs font-black text-white">
                         {linkedAccount.riotId || 'WINGMAN.GG Hesabı'}
@@ -638,6 +661,22 @@ export default function HeaderNav({
           >
             <span>🗺️</span>
             <span>{t.maps2d}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView('prolab')}
+            className={`h-full flex items-center gap-1 font-bold transition border-b-2 whitespace-nowrap cursor-pointer ${
+              activeView === 'prolab'
+                ? 'text-cyan-300 border-cyan-400'
+                : 'text-cyan-300/85 border-transparent hover:text-cyan-200'
+            }`}
+          >
+            <span>⚡</span>
+            <span>Pro Lab</span>
+            <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-black uppercase">
+              YENİ
+            </span>
           </button>
 
           <button

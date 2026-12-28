@@ -88,7 +88,7 @@ export default function LicenseGate({
           name: 'Monthly VIP',
           price: '$4.99',
           period: '/mo',
-          highlight: 'Ad-Free • Alt+B Overlay • Standard AI Review',
+          highlight: 'Ad-Free • Voice AI Coach • Overlay • Unlimited 1v1',
           popular: false
         },
         {
@@ -97,7 +97,7 @@ export default function LicenseGate({
           price: '$24.99',
           period: '/yr',
           save: 'Save 58%',
-          highlight: 'Voice AI Coach • Unlimited 1v1 Wheel • Crown',
+          highlight: 'All VIP Features • Golden Crown • Early Access',
           popular: true
         }
       ]
@@ -107,7 +107,7 @@ export default function LicenseGate({
           name: 'Aylık VIP',
           price: '₺70',
           period: '/ay',
-          highlight: 'Reklamsız • Alt+B Overlay • Standart AI Analiz',
+          highlight: 'Reklamsız • Sesli AI Koç • Overlay • Sınırsız 1v1',
           popular: false
         },
         {
@@ -116,7 +116,7 @@ export default function LicenseGate({
           price: '₺290',
           period: '/yıl',
           save: '%65 Tasarruf',
-          highlight: 'Sesli AI Koç • Sınırsız 1v1 Çarkı • Altın Taç',
+          highlight: 'Tüm VIP Özellikler • Altın Taç • Erken Erişim',
           popular: true
         }
       ];

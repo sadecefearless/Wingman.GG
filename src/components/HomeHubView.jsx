@@ -85,7 +85,8 @@ export default function HomeHubView({
   onSearchPlayer,
   onOpenDownload,
   onOpenPremium,
-  onOpenMaps
+  onOpenMaps,
+  onOpenProLab
 }) {
   const [searchGame, setSearchGame] = useState('valorant');
   const [searchInput, setSearchInput] = useState('');
@@ -355,6 +356,50 @@ export default function HomeHubView({
               </button>
             );
           })}
+        </section>
+
+        {/* Wingman Pro Lab 6-Feature Showcase */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="pl-2.5 border-l-2 border-cyan-400">
+              <h2 className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                ⚡ Wingman Pro Lab — Yeni Espor Araçları
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenProLab && onOpenProLab('caster')}
+              className="text-[11px] font-bold text-cyan-300 hover:text-white transition cursor-pointer"
+            >
+              Tümünü Aç →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {[
+              { id: 'caster', emoji: '🎙️', title: 'AI Espor Spikeri & Roast', desc: 'Sesli Türkçe spiker, Roast modu ve paylaşılabilir maç yorumu.' },
+              { id: 'dna', emoji: '🧬', title: 'Hangi Pro Gibi Oynuyorsun?', desc: 'cNed, Alfajer, TenZ veya Faker ile yüzdelik DNA eşleşmesi.' },
+              { id: 'draft', emoji: '🤖', title: 'Canlı Pick / Draft Sihirbazı', desc: 'Harita ve takım kompozisyonuna göre en iyi 3 ajan/şampiyon.' },
+              { id: 'custom5v5', emoji: '⚔️', title: '10 Kişilik Dengeli 5v5 & Lig', desc: 'Arkadaş grubun için Elo dengeli 5v5 kur ve özel lider tablosu tut.' },
+              { id: 'tilt', emoji: '🚨', title: 'Tilt Dedektörü & Mental Kalkan', desc: 'Kayıp serisini ölç, tilt alarmı al ve 5/10 dk mola sayacı başlat.' },
+              { id: 'achievements', emoji: '🏅', title: 'Başarımlar & Seviye Sistemi', desc: 'Rozetleri aç, Wingman XP topla ve seviye atla.' }
+            ].map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => onOpenProLab && onOpenProLab(tool.id)}
+                className="text-left p-3.5 rounded-xl bg-[#131824]/85 hover:bg-[#1A2131] border border-white/[0.08] hover:border-cyan-400/40 transition cursor-pointer space-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>{tool.emoji}</span>
+                    <span>{tool.title}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{tool.desc}</p>
+              </button>
+            ))}
+          </div>
         </section>
 
         {/* Compact Upcoming Games Strip */}

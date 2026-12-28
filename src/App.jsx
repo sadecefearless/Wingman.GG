@@ -13,6 +13,7 @@ const ApexTracker = lazy(() => import('./components/ApexTracker'));
 const RocketLeagueTracker = lazy(() => import('./components/RocketLeagueTracker'));
 const PremiumView = lazy(() => import('./components/PremiumView'));
 const ValorantMapsView = lazy(() => import('./components/ValorantMapsView'));
+const ProLabView = lazy(() => import('./components/ProLabView'));
 const DownloadView = lazy(() => import('./components/DownloadView'));
 const SettingsModal = lazy(() => import('./components/SettingsModal'));
 const LicenseGate = lazy(() => import('./components/LicenseGate'));
@@ -46,6 +47,7 @@ export default function App() {
   const [commandInput, setCommandInput] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [legalModal, setLegalModal] = useState({ open: false, tab: 'privacy' });
+  const [proLabTab, setProLabTab] = useState('caster');
   const [license, setLicense] = useState(null);
 
   useEffect(() => {
@@ -634,6 +636,10 @@ export default function App() {
               onOpenDownload={() => setActiveView('download')}
               onOpenPremium={() => setActiveView('premium')}
               onOpenMaps={() => setActiveView('maps')}
+              onOpenProLab={(tabId = 'caster') => {
+                setProLabTab(tabId);
+                setActiveView('prolab');
+              }}
             />
           </ErrorBoundary>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-8">
@@ -688,6 +694,22 @@ export default function App() {
                 license={license}
                 onActivatePro={handleActivatePro}
                 lang={lang}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+      ) : activeView === 'prolab' ? (
+        <main className="flex-1 overflow-y-auto p-4 sm:p-8 pb-24 lg:pb-10 bg-transparent">
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <ProLabView
+                initialTab={proLabTab}
+                license={license}
+                valProfile={valData}
+                lolProfile={lolData}
+                theme={theme}
+                onChangeTheme={setTheme}
+                onOpenPremium={() => setActiveView('premium')}
               />
             </Suspense>
           </ErrorBoundary>

@@ -34,6 +34,13 @@ import {
   redeemFriendReferralCode
 } from '../services/licenseService';
 import { pushUserNotification } from '../services/notificationService';
+import {
+  PROFILE_FRAMES,
+  getActiveProfileFrame,
+  isFrameUnlocked,
+  saveProfileFrame
+} from '../services/frameService';
+import { isAnnualProLicense, getAnnualGiftCode } from '../services/proLabService';
 import { APP_CONFIG, resolveCheckoutUrl } from '../config';
 
 export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang = 'tr' }) {
@@ -61,6 +68,12 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
   const [redeemCodeInput, setRedeemCodeInput] = useState('');
   const [redeemBusy, setRedeemBusy] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState(null);
+  const [activeFrameId, setActiveFrameId] = useState(() => getActiveProfileFrame(license).id);
+  const [previewFrameId, setPreviewFrameId] = useState(() => getActiveProfileFrame(license).id);
+  const [frameToast, setFrameToast] = useState('');
+  const [copiedGift, setCopiedGift] = useState(false);
+  const isAnnualPro = isAnnualProLicense(license);
+  const annualGiftCode = React.useMemo(() => getAnnualGiftCode(), []);
   const comparisonRef = React.useRef(null);
 
   const handleRedeemItemSatisCode = async (e) => {
@@ -193,7 +206,7 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         {
           id: 'monthly',
           name: 'MONTHLY VIP',
-          label: '30 Days Google Account VIP',
+          label: '30 Days Full VIP Access',
           price: '$4.99',
           period: '/mo',
           usdPrice: 'Global USD',
@@ -201,11 +214,11 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           popular: false,
           features: [
             '100% Ad-Free Experience (No Ads)',
+            'Live Voice AI Esports Coach (Gemini Voice) & Deep Match Analysis',
             'Alt+B In-Game Overlay & Live Match Radar',
             'Pro Lineup Vault & Visual Smoke Guide',
-            'Standard AI Post-Match Analysis',
-            '1v1 Stat Wheel (5 Spins/Day)',
-            'Standard VIP Badge (Google Account Linked)'
+            'Unlimited 1v1 World/TR Stat Wheel & Challenges',
+            'VIP Profile Badge (Google Account Linked)'
           ]
         },
         {
@@ -215,17 +228,16 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           price: '$24.99',
           period: '/yr',
           usdPrice: '$2.08/mo',
-          subText: 'Only $2.08/month • Everything in Monthly + Exclusives',
+          subText: 'Only $2.08/month • All VIP Features + Annual Bonus Perks',
           saveBadge: 'Save 58%',
           popular: true,
           featured: true,
           features: [
-            'All Monthly VIP Features Included',
-            'Deep Voice AI Esports Coach (Gemini TTS)',
-            'Unlimited 1v1 World/TR Roulette Wheel & Challenges',
-            'Golden Crown Profile Frames & Badges',
-            'Exclusive VIP+ Discord Role & Early Game Access',
-            '24/7 Priority Developer Support'
+            'All Monthly VIP Features Included (Voice AI, Overlay, Unlimited 1v1)',
+            '58% Cheaper Than Monthly ($2.08/mo)',
+            'Exclusive Golden Crown Profile Frames & VIP+ Badge',
+            'VIP+ Discord Role & Early Access to New Games',
+            'Priority Support & Early Feature Drops'
           ]
         }
       ]
@@ -233,40 +245,39 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         {
           id: 'monthly',
           name: 'PREMIUM AYLIK',
-          label: 'Aylık Abonelik (30 Gün)',
+          label: 'Aylık Tam VIP (30 Gün)',
           price: '₺70',
           period: '/ay',
           usdPrice: null,
-          subText: 'Google hesabına direkt tanımlanır',
+          subText: 'Tüm ana VIP özellikler açık • Google hesabına tanımlanır',
           saveBadge: null,
           popular: false,
           features: [
-            'Tüm Reklamları Kaldır (No Ads)',
+            'Tamamen Reklamsız Deneyim (No Ads)',
+            'Canlı Sesli AI Espor Koçu (Gemini Voice) & Detaylı Maç Analizi',
             'Alt+B Oyun İçi Overlay & Canlı Lobi Radarı',
             'Pro Lineup Arşivi & Görsel Smoke Rehberi',
-            'Standart AI Maç Analizi',
-            '1v1 Dünya / TR Eşleşme Çarkı (Günlük 5 Hak)',
-            'Standart VIP Rozet (Anakart değil, Google Hesabı)'
+            'Sınırsız 1v1 Dünya / TR Eşleşme Çarkı',
+            'VIP Profil Rozeti (Anakart değil, Google Hesabı)'
           ]
         },
         {
           id: 'annual',
           name: 'PREMIUM YILLIK',
-          label: 'Yıllık Pro Abonelik (365 Gün)',
+          label: 'Yıllık Pro (365 Gün)',
           price: '₺290',
           period: '/yıl',
           usdPrice: null,
-          subText: 'Aylık sadece ₺24 • Aylıkta OLMAYAN Ekstra Özellikler',
+          subText: 'Aylık sadece ₺24 (%65 daha ucuz) + Yıllık Özel Rozetler',
           saveBadge: '%65 Tasarruf',
           popular: true,
           featured: true,
           features: [
-            'Aylık Paketteki Tüm Özellikler Dahil',
-            'Derin AI Maç Koçluğu & Canlı Sesli Tavsiyeler',
-            'Sınırsız 1v1 Dünya/TR Çarkı & VS Davetleri',
+            'Aylık VIP’teki Tüm Özellikler Dahil (Sesli AI Koç, Overlay, Sınırsız 1v1)',
+            'Aylığa Göre %65 Fiyat Avantajı (₺24/ay)',
             'Özel Altın Taç Profil Çerçeveleri & VIP+ Rozet',
             'Özel VIP+ Discord Rolü & Yeni Oyunlara Erken Erişim',
-            '7/24 Öncelikli Geliştirici Desteği'
+            'Öncelikli Geliştirici Desteği'
           ]
         }
       ];
@@ -486,6 +497,205 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
         </div>
 
         {/* Clean Authoritative Header */}
+        {subTab === 'frameshop' ? (() => {
+          const previewFrame = PROFILE_FRAMES.find((f) => f.id === previewFrameId) || PROFILE_FRAMES[0];
+          const isPreviewUnlocked = isFrameUnlocked(previewFrame, license);
+          const displayName = (license?.googleEmail || googleEmail || 'WingmanOyuncu').split('@')[0];
+
+          const handleEquipFrame = (frame) => {
+            setPreviewFrameId(frame.id);
+            if (!isFrameUnlocked(frame, license)) return;
+            saveProfileFrame(frame.id);
+            setActiveFrameId(frame.id);
+            setFrameToast(
+              isEn
+                ? `"${frame.nameEn}" frame equipped!`
+                : `"${frame.name}" profil çerçevesi aktif edildi!`
+            );
+            setTimeout(() => setFrameToast(''), 2500);
+          };
+
+          return (
+            <div className="space-y-6">
+              <div className="space-y-1 pl-3 border-l-2 border-[#E5A93C]">
+                <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                  {isEn ? 'Profile Frames & Badges Studio' : 'Özel Profil Çerçeveleri & Rozet Stüdyosu'}
+                </h1>
+                <p className="text-xs text-slate-400 max-w-2xl">
+                  {isEn
+                    ? 'Customize your WINGMAN.GG profile avatar and top-bar badge. Click any frame to preview it live.'
+                    : 'WINGMAN.GG profil avatarını ve üst menü rozetini kişiselleştir. İstediğin çerçeveye tıklayıp anında önizle!'}
+                </p>
+              </div>
+
+              {/* Live Avatar & Pill Preview Card */}
+              <div className="p-5 rounded-xl bg-[#151921] border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-5">
+                <div className="flex items-center gap-4">
+                  <div
+                    className={`relative w-16 h-16 rounded-xl p-0.5 transition-all ${previewFrame.ringClass}`}
+                    style={{ boxShadow: previewFrame.glowStyle }}
+                  >
+                    <img
+                      src="./icon.png"
+                      alt="Profile Preview"
+                      className="w-full h-full rounded-[10px] object-cover bg-[#090B0E]"
+                    />
+                    {previewFrame.badge && (
+                      <span
+                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap bg-[#090B0E] border text-white"
+                        style={{ borderColor: previewFrame.accentColor, color: previewFrame.accentColor }}
+                      >
+                        {previewFrame.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-black text-white">{displayName}</span>
+                      <span
+                        className="text-[10px] px-2 py-0.5 rounded font-bold border"
+                        style={{
+                          borderColor: `${previewFrame.accentColor}55`,
+                          color: previewFrame.accentColor,
+                          backgroundColor: `${previewFrame.accentColor}15`
+                        }}
+                      >
+                        {isEn ? previewFrame.tierLabelEn : previewFrame.tierLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 font-semibold">
+                      {isEn ? `Previewing: ${previewFrame.nameEn}` : `Önizlenen: ${previewFrame.name}`}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {isEn ? previewFrame.descEn : previewFrame.desc}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {isPreviewUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => handleEquipFrame(previewFrame)}
+                      disabled={activeFrameId === previewFrame.id}
+                      className={`px-4 py-2.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                        activeFrameId === previewFrame.id
+                          ? 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/35 cursor-default'
+                          : 'bg-[#E63946] hover:bg-[#CF2E3B] text-white'
+                      }`}
+                    >
+                      {activeFrameId === previewFrame.id
+                        ? isEn ? '✓ Equipped' : '✓ Şu An Kullanılıyor'
+                        : isEn ? 'Equip Frame' : 'Çerçeveyi Kullan'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubTab('membership');
+                        setSelectedPlan(previewFrame.tier === 'annual' ? 'annual' : 'monthly');
+                      }}
+                      className="px-4 py-2.5 rounded-md bg-[#E5A93C] hover:bg-[#d4972a] text-black text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>
+                        {previewFrame.tier === 'annual'
+                          ? isEn ? 'Unlock with Annual Pro' : 'Yıllık Pro ile Aç'
+                          : isEn ? 'Unlock with VIP' : 'VIP ile Aç'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {frameToast && (
+                <div className="p-3 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/35 text-[#22C55E] text-xs font-bold">
+                  ✓ {frameToast}
+                </div>
+              )}
+
+              {/* Frames Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {PROFILE_FRAMES.map((frame) => {
+                  const unlocked = isFrameUnlocked(frame, license);
+                  const isEquipped = activeFrameId === frame.id;
+                  const isPreviewing = previewFrameId === frame.id;
+
+                  return (
+                    <div
+                      key={frame.id}
+                      onClick={() => setPreviewFrameId(frame.id)}
+                      className={`p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${
+                        isPreviewing
+                          ? 'bg-[#1C212B] border-white/30'
+                          : 'bg-[#151921] border-white/[0.07] hover:bg-[#1A1F29]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className={`relative w-12 h-12 rounded-lg p-0.5 ${frame.ringClass}`}
+                          style={{ boxShadow: frame.glowStyle }}
+                        >
+                          <img
+                            src="./icon.png"
+                            alt={frame.name}
+                            className="w-full h-full rounded-[6px] object-cover bg-[#090B0E]"
+                          />
+                        </div>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded font-bold border ${
+                            frame.tier === 'annual'
+                              ? 'bg-[#E5A93C]/15 text-[#E5A93C] border-[#E5A93C]/35'
+                              : frame.tier === 'monthly'
+                              ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35'
+                              : 'bg-white/5 text-slate-300 border-white/10'
+                          }`}
+                        >
+                          {isEn ? frame.tierLabelEn : frame.tierLabel}
+                        </span>
+                      </div>
+
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center gap-1.5">
+                          <span>{isEn ? frame.nameEn : frame.name}</span>
+                          {frame.badge && <span className="text-[10px] opacity-90">{frame.badge}</span>}
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                          {isEn ? frame.descEn : frame.desc}
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-white/[0.06]">
+                        {isEquipped ? (
+                          <div className="w-full py-1.5 rounded text-center text-[11px] font-bold bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/30">
+                            ✓ {isEn ? 'Active' : 'Aktif'}
+                          </div>
+                        ) : unlocked ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEquipFrame(frame);
+                            }}
+                            className="w-full py-1.5 rounded text-[11px] font-bold bg-white/10 hover:bg-[#E63946] text-white transition cursor-pointer"
+                          >
+                            {isEn ? 'Equip' : 'Seç & Kullan'}
+                          </button>
+                        ) : (
+                          <div className="w-full py-1.5 rounded text-center text-[11px] font-bold bg-white/[0.04] text-slate-400 flex items-center justify-center gap-1">
+                            <Lock className="w-3 h-3" />
+                            <span>{isEn ? 'Locked (Click to Preview)' : 'Kilitli (Önizle)'}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })() : (
+        <>
         <div className="space-y-1 pl-3 border-l-2 border-white/25">
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             {isEn ? 'WINGMAN.GG Membership' : 'WINGMAN.GG Üyelik Planları'}
@@ -651,12 +861,12 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   { feature: '100% Ad-Free Experience (No Ads)', values: [false, true, true] },
                   { feature: 'Alt+B In-Game Overlay & Live Map Radar', values: [false, true, true] },
                   { feature: 'Pro Lineup Vault & Visual Smoke Guide', values: [false, true, true] },
-                  { feature: 'AI Post-Match Tactical Report', values: [false, 'Standard', 'Deep Analysis'] },
-                  { feature: 'Live Voice AI Esports Coach (Gemini TTS)', values: [false, false, true] },
-                  { feature: '1v1 World / TR Stat Roulette Wheel', values: [false, '5 Spins / Day', 'Unlimited'] },
-                  { feature: 'Custom Profile Borders & Badges', values: [false, 'Standard VIP', 'Golden Crown'] },
-                  { feature: 'Exclusive VIP+ Discord Role & Early Access', values: [false, false, true] },
-                  { feature: '24/7 Priority Developer Support', values: [false, false, true] }
+                  { feature: 'AI Post-Match Tactical Report', values: [false, true, true] },
+                  { feature: 'Live Voice AI Esports Coach (Gemini Voice)', values: [false, true, true] },
+                  { feature: '1v1 World / TR Stat Roulette Wheel', values: [false, 'Unlimited', 'Unlimited'] },
+                  { feature: 'Custom Profile Borders & Badges', values: [false, 'VIP Badge', 'Golden Crown'] },
+                  { feature: 'VIP+ Discord Role & Early Game Access', values: [false, false, true] },
+                  { feature: 'Priority Developer Support', values: [false, true, true] }
                 ]
               : [
                   { feature: 'Google Hesabı ile Kullanım (Anakart Kilidi Yok)', values: [true, true, true] },
@@ -664,12 +874,29 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
                   { feature: 'Tamamen Reklamsız Deneyim (No Ads)', values: [false, true, true] },
                   { feature: 'Alt+B Oyun İçi Overlay & Canlı Harita Radarı', values: [false, true, true] },
                   { feature: 'Pro Lineup Arşivi & Görsel Smoke Rehberi', values: [false, true, true] },
-                  { feature: 'AI Detaylı Maç Analizi & Koçluk Raporu', values: [false, 'Standart', 'Derin AI Analiz'] },
-                  { feature: 'Canlı Sesli AI Espor Koçu (Gemini Voice)', values: [false, false, true] },
-                  { feature: '1v1 Dünya / TR İstatistik Eşleşme Çarkı', values: [false, 'Günlük 5 Çevirme', 'Sınırsız'] },
-                  { feature: 'Özel Profil Çerçeveleri & VIP Rozet', values: [false, 'Standart VIP', 'Altın Taç'] },
+                  { feature: 'AI Detaylı Maç Analizi & Koçluk Raporu', values: [false, true, true] },
+                  { feature: 'Canlı Sesli AI Espor Koçu & Roast Spikeri', values: [false, '3 Standart Mod', '6 Mod (+Sert Koç, Gece, Sensei)'] },
+                  { feature: 'Paylaşılabilir HD Espor Kartı (PNG İndir)', values: ['Standart', 'Standart', 'Filigransız HD + 3 Özel Tema'] },
+                  { feature: 'Özel Uygulama Temaları (OLED / Tokyo / Radiant)', values: ['3 Standart', '3 Standart', 'Tüm 6 Pro Tema'] },
+                  { feature: 'Çoklu Riot Hesabı & Arkadaş Takip Slotu', values: ['1 Hesap', '2 Hesap', 'Sınırsız'] },
+                  { feature: 'Pro DNA, Draft Sihirbazı & Tilt Kalkanı', values: [true, true, true] },
+                  { feature: '5 Kategorili Detaylı Sezon Karnesi (S+ / A / B + PNG)', values: [false, 'Tam Detaylı Karne', 'Tam Karne + Altın/Radiant Tema'] },
+                  { feature: 'Özel Turnuva Ağacı (Bracket + Şampiyon PNG)', values: [false, '4 Takımlık', '4 / 8 / 16 Takım + Kupa PNG'] },
+                  { feature: 'eDPI Dönüştürücü & Pro Setup Kartı (PNG)', values: ['Dönüştürücü', 'Tam Erişim', 'Tam Erişim + HD Setup PNG'] },
+                  { feature: 'Strat Roulette, IGL Ekonomi & Odak Ses Stüdyosu', values: ['Temel', 'Tam Erişim', 'Tam Erişim + Özel Taktikler'] },
+                  { feature: '2. Ekran Canlı Zamanlayıcı (Spike + Ejder/Baron/Flash)', values: ['Görsel Sayaç', 'Türkçe Sesli Geri Sayım', '3 Kişilikli Gelişmiş Sesli IGL + Özel Sayaç'] },
+                  { feature: 'Rank Hedef Hesaplayıcı & Duo / Takım İlanı Kartı (PNG)', values: ['Standart', 'Tam Erişim', 'Tam Erişim + Altın/Neon Temalar'] },
+                  { feature: 'VOD & Klip Hata Defteri (Zaman Damgalı)', values: ['3 Kayıt', '10 Kayıt', 'Sınırsız + .txt Dışa Aktarma'] },
+                  { feature: 'Maç Sonu Hata Sayacı (Kuru Peek / Tilt Teşhisi)', values: ['Temel', 'Tam Erişim', 'Sınırsız + Rank Reçetesi'] },
+                  { feature: 'Ajan/Şampiyon Havuzu & Yayıncı Chat Komutları', values: ['Temel', '4 Chat Komutu', 'Tüm 8+ Komut + Havuz PNG'] },
+                  { feature: 'FPS + Ping Optimizasyon & Pro Grafik Ayarları', values: ['Kontrol Listesi', 'Kontrol Listesi', 'Tam Liste + Pro Ayarları'] },
+                  { feature: '5sn Counter Rehberi & Hall of Fame Kupa Dolabı', values: ['Temel', 'Tam Erişim', 'Altın Kupa Teması + Poster PNG'] },
+                  { feature: '10 Kişilik Dengeli 5v5 Özel Lig Kurucu', values: [false, true, true] },
+                  { feature: '1v1 Dünya / TR İstatistik Eşleşme Çarkı', values: [false, 'Sınırsız', 'Sınırsız'] },
+                  { feature: 'Özel Profil Çerçeveleri & VIP Rozet Stüdyosu', values: ['2 Ücretsiz', '5 VIP Çerçeve', 'Tüm 8 Çerçeve + Altın Taç'] },
+                  { feature: 'Arkadaşına +7 Gün VIP Hediye Bileti', values: [false, false, '1 Adet Hediye 🎁'] },
                   { feature: 'Özel VIP+ Discord Rolü & Yeni Oyun Erken Erişimi', values: [false, false, true] },
-                  { feature: '7/24 Öncelikli Geliştirici Desteği', values: [false, false, true] }
+                  { feature: 'Öncelikli Geliştirici Desteği', values: [false, true, true] }
                 ];
 
             const renderCell = (val, highlight) => {
@@ -964,6 +1191,53 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
           )}
         </div>
 
+        {/* Annual Pro Exclusive: +7 Days Friend Gift Ticket */}
+        <div className="max-w-2xl mx-auto p-5 rounded-2xl bg-gradient-to-r from-[#E5A93C]/15 via-[#151921] to-[#E63946]/10 border border-[#E5A93C]/40 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#E5A93C]/20 border border-[#E5A93C]/45 flex items-center justify-center text-xl">
+              🎁
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <span>Yıllık Pro Özel: Arkadaşına +7 Gün VIP Hediye Bileti</span>
+              </h3>
+              <p className="text-xs text-slate-300">
+                {isAnnualPro
+                  ? 'Yıllık Pro üyesi olarak bu hediye kodunu istediğin 1 arkadaşına verebilirsin!'
+                  : 'Yıllık Pro paketini aldığında istediğin 1 arkadaşına verebileceğin +7 Gün VIP Hediye Kodu anında açılır.'}
+              </p>
+            </div>
+          </div>
+
+          {isAnnualPro ? (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(
+                  `Sana WINGMAN.GG Yıllık Pro hediyem var! Bu kodla +7 Gün Ücretsiz VIP aç: ${annualGiftCode}`
+                );
+                setCopiedGift(true);
+                setTimeout(() => setCopiedGift(false), 2200);
+              }}
+              className="px-4 py-2 rounded-lg bg-[#E5A93C] hover:bg-[#d4972a] text-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copiedGift ? 'Hediye Kodu Kopyalandı!' : `${annualGiftCode} • Kopyala`}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const annualPlan = plans.find((p) => p.id === 'annual');
+                if (annualPlan) handleOpenCheckoutModal(annualPlan);
+              }}
+              className="px-4 py-2 rounded-lg bg-[#E5A93C]/20 hover:bg-[#E5A93C] text-[#E5A93C] hover:text-black border border-[#E5A93C]/50 text-xs font-black transition cursor-pointer"
+            >
+              👑 Yıllık Pro ile Aç
+            </button>
+          )}
+        </div>
+
         {/* Refer-a-Friend (+7 Days Free VIP) Card */}
         <div className="max-w-2xl mx-auto p-6 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-[#0d121c] to-cyan-500/10 border border-emerald-500/25 shadow-2xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1110,6 +1384,8 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             </>
           )}
         </div>
+        </>
+        )}
       </div>
 
         {/* Direct Payment Step Modal (Matte Esports Checkout) */}
