@@ -636,6 +636,38 @@ export default function App() {
               onOpenMaps={() => setActiveView('maps')}
             />
           </ErrorBoundary>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-8">
+            <footer className="mt-8 pt-5 pb-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+              <p className="text-center sm:text-left leading-relaxed">
+                WINGMAN.GG isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+              </p>
+              <div className="flex items-center gap-3 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal({ open: true, tab: 'privacy' })}
+                  className="hover:text-white transition"
+                >
+                  Gizlilik Politikası
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalModal({ open: true, tab: 'terms' })}
+                  className="hover:text-white transition"
+                >
+                  Kullanım Koşulları
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalModal({ open: true, tab: 'riot' })}
+                  className="hover:text-white transition"
+                >
+                  Yasal Uyarı
+                </button>
+              </div>
+            </footer>
+          </div>
         </main>
       ) : activeView === 'download' ? (
         <main className="flex-1 overflow-y-auto p-6 sm:p-10 pb-24 lg:pb-10 bg-transparent">
@@ -701,7 +733,7 @@ export default function App() {
               {/* Legal Footer & Official Riot Games Disclaimer */}
               <footer className="mt-10 pt-5 pb-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
                 <p className="text-center sm:text-left leading-relaxed">
-                  WINGMAN.GG isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
+                  WINGMAN.GG isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
                 </p>
                 <div className="flex items-center gap-3 flex-shrink-0">
                   <button
