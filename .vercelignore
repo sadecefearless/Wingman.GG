@@ -1,0 +1,17 @@
+node_modules
+dist
+build
+release
+android
+ios
+electron
+admin-app
+vip-stok-kodlari
+*.exe
+*.apk
+*.aab
+*.dmg
+*.zip
+*.log
+.env
+.env.local

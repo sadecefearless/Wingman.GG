@@ -418,6 +418,13 @@ export default function HeaderNav({
                         {license?.googleEmail ? 'Google Hesabını Değiştir' : 'Google ile Giriş Yap'}
                       </span>
                     </button>
+                    <a
+                      href="/api/rso?action=login"
+                      className="mt-2 w-full py-2 px-3 rounded-md bg-[#E63946]/15 hover:bg-[#E63946]/25 border border-[#E63946]/40 text-xs font-bold text-[#F04D59] hover:text-white flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <span>🎮</span>
+                      <span>{lang === 'en' ? 'Sign in with Riot (RSO)' : 'Riot Hesabıyla Giriş Yap (RSO)'}</span>
+                    </a>
                   </div>
                 )}
 

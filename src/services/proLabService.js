@@ -15,60 +15,114 @@ export function generateCasterCommentary({
   deaths = 16,
   assists = 5,
   hs = 18,
+  cs = 165,
   result = 'DEFEAT',
-  agentOrChamp = 'Jett'
+  agentOrChamp = 'Jett',
+  variation = 0
 }) {
+  const isLol = game === 'lol';
   const kd = deaths > 0 ? +(kills / deaths).toFixed(2) : kills;
+  const kda = deaths > 0 ? +((kills + assists) / deaths).toFixed(2) : kills + assists;
   const isWin = result === 'VICTORY';
-  const gameLabel = game === 'lol' ? 'League of Legends' : 'VALORANT';
+  const gameLabel = isLol ? 'League of Legends' : 'VALORANT';
+  const pick = (arr) => arr[Math.abs(Number(variation) || 0) % arr.length];
 
   if (persona === 'roast') {
-    if (kd < 0.75) {
+    const lowPerf = isLol ? kda < 1.3 : kd < 0.75;
+    const midPerf = isLol ? kda < 2.5 : kd < 1.15;
+
+    if (lowPerf) {
+      const hsLine =
+        hs >= 30
+          ? `Yüzde ${hs} headshot yakalamışsın ama rakibi bulana kadar round bitmiş kanka!`
+          : `Yüzde ${hs} headshot ile mermiler hep duvarlara sanat eseri çizmiş.`;
+      const csLine =
+        cs >= 170
+          ? `${cs} minyon kesip çiftçilik simülatörü oynamışsın ama takım savaşlarına hiç uğramamışsın!`
+          : `${cs} minyonla koridorda minyonlar bile senden daha fazla baskı kurmuş.`;
+
       return {
-        headline: `🔥 ${playerName}, ${agentOrChamp} İle Aim Tatilde!`,
-        script: `${playerName}, ${kills}/${deaths}/${assists} skor nedir kanka? ${agentOrChamp} seçmişsin ama silahın emniyetini açmayı unutmuşsun! ${
-          game === 'valorant'
-            ? `Yüzde ${hs} headshot ile mermiler hep duvarlara sanat eseri çizmiş.`
-            : 'Haritada minyonlar bile senden daha fazla baskı kurmuş.'
-        } Bir dahaki maça girmeden 10 dakika poligon şart, yoksa takım arkadaşların Discord sesini kısmaya başlayacak!`,
+        headline: isLol
+          ? pick([
+              `🔥 ${playerName}, ${agentOrChamp} İle Vadide Kaybolmuş!`,
+              `💀 ${playerName} (${agentOrChamp}): Sihirdar Vadisi Turisti`,
+              `🌶️ ${playerName}, Bu Skorla Kuleler Bile Ağladı!`
+            ])
+          : pick([
+              `🔥 ${playerName}, ${agentOrChamp} İle Aim Tatilde!`,
+              `💀 ${playerName} (${agentOrChamp}): Harita Gezisi Tamamlandı`,
+              `🌶️ ${playerName}, Poligon Seni Çağırıyor!`
+            ]),
+        script: isLol
+          ? pick([
+              `${playerName}, ${kills}/${deaths}/${assists} skor nedir kanka? ${agentOrChamp} seçmişsin ama yetenek tuşlarını klavyeden sökmüş gibisin! ${csLine} Bir dahaki dereceliye girmeden Antrenman Modu şart!`,
+              `Kanka ${playerName}, ${agentOrChamp} ile ${kills}/${deaths}/${assists} atıp bir de ciddi ciddi oynadım deme! ${csLine} Takım arkadaşların şu an sessizce yeni maç arıyor!`,
+              `${playerName}, ${kills} kill'e karşılık ${deaths} ölüm... Rakip ormancı seni görünce bedava kredi kartı bulmuş gibi sevinmiş! Bir sonraki maçta kule altı sabırlı oyna kanka.`
+            ])
+          : pick([
+              `${playerName}, ${kills}/${deaths}/${assists} skor nedir kanka? ${agentOrChamp} almışsın ama ilk düelloda hemen düşmüşsün! ${hsLine} Bir dahaki maça girmeden 10 dakika poligon şart!`,
+              `Kanka ${playerName}, ${agentOrChamp} ile ${kills}/${deaths}/${assists} skoru görünce monitör bile kararmış! ${hsLine} Biraz nefes al, crosshair'i kafa hizasında tut!`,
+              `${playerName}, ${kills} kill ${deaths} ölüm ile round başı erken veda etmişsin. ${hsLine} Takım arkadaşlarınla aynı anda çıkıp takas alırsan anında toparlarsın!`
+            ]),
         tag: 'ROAST • SERT KOÇ'
       };
     }
-    if (kd < 1.15) {
+    if (midPerf) {
       return {
-        headline: `🌶️ ${playerName}: Ne İleri Ne Geri, Tam "Orta Şeker"`,
-        script: `${kills}/${deaths}/${assists} ile ${agentOrChamp} oynadın, ne taşıdın ne de tamamen battın ${playerName}. ${
-          isWin
-            ? 'Maçı kazanmışsın ama sırtında hafif bir taşıma izi var gibi, itiraf et!'
-            : 'Kaybettiğiniz maçta "ben görevimi yaptım" deyip sıyrılmaya çalışıyorsun ama istatistikler yalan söylemez.'
-        } Bir tık daha cesur oyna, skoru kırıp geç!`,
+        headline: pick([
+          `🌶️ ${playerName}: Ne İleri Ne Geri, Tam "Orta Şeker"`,
+          `⚖️ ${playerName} (${agentOrChamp}): İdare Eder Ama Yetmez!`,
+          `👀 ${playerName}, Biraz Daha Cesaret Lazım!`
+        ]),
+        script: isLol
+          ? pick([
+              `${kills}/${deaths}/${assists} (${cs} CS) ile ${agentOrChamp} oynadın ${playerName}; ne maçı tek başına sırtladın ne de tamamen battın. ${isWin ? 'Maçı kazanmışsın ama ormancının sırtında hafif taşıma izi var gibi!' : 'Koridoru tuttum diyorsun ama Ejder savaşlarına geç kalmışsın kanka.'}`,
+              `${playerName}, ${agentOrChamp} ile ${kills}/${deaths}/${assists} tam ortalama bir oyun. ${isWin ? 'LP geldi eyvallah ama bir dahaki maçta MVP’yi söküp al!' : 'Kötü değil ama oyunu kıracak o kritik hamleyi yapmamışsın.'}`
+            ])
+          : pick([
+              `${kills}/${deaths}/${assists} (%${hs} HS) ile ${agentOrChamp} oynadın ${playerName}; ne taşıdın ne de tamamen düştün. ${isWin ? 'Zafer gelmiş ama sırtında hafif taşıma izi var, itiraf et!' : 'Kaybettiğiniz maçta görevimi yaptım diyorsun ama clutch roundları kaçmış.'}`,
+              `${playerName}, ${agentOrChamp} ile ${kills}/${deaths}/${assists} fena değil ama sunucuyu titretmek için bir tık daha agresif olman lazım!`
+            ]),
         tag: 'ROAST • ORTA DOZ'
       };
     }
     return {
-      headline: `😤 ${playerName} Şov Yapmış Ama Hâlâ Eksik Var`,
-      script: `Tamam tamam, ${kills}/${deaths}/${assists} (${kd} K/D) ile ${agentOrChamp} üzerinden bayağı ter döktün ${playerName}. ${
-        isWin
-          ? 'Güzel zafer ama hemen havalara girme, bu performansı 3 maç üst üste yap da görelim!'
-          : 'Bu kadar kill alıp yine de kaybettiysen ya clutch anlarında elin titredi ya da takımla iletişimi kestin!'
-      } Yine de hakkını yemeyelim, bugün aim ısınmış.`,
+      headline: pick([
+        `😤 ${playerName} Şov Yapmış Ama Hâlâ Eksik Var`,
+        `🔥 ${playerName} (${agentOrChamp}): Bugün Bilek Isınmış!`,
+        `⚡ ${playerName}, Bu Performansı 3 Maç Üst Üste Görelim!`
+      ]),
+      script: isLol
+        ? `Tamam tamam, ${kills}/${deaths}/${assists} (${kda} KDA, ${cs} CS) ile ${agentOrChamp} üzerinden bayağı ter döktün ${playerName}. ${
+            isWin
+              ? 'Güzel zafer ama hemen Challenger havasına girme, bunu 3 maç üst üste yap da görelim!'
+              : 'Bu kadar kill alıp kaybettiysen ya Baron zamanlamasında geç kaldın ya da geç oyunda yalnız yakalandın!'
+          }`
+        : `Tamam tamam, ${kills}/${deaths}/${assists} (${kd} K/D, %${hs} HS) ile ${agentOrChamp} üzerinden bayağı ter döktün ${playerName}. ${
+            isWin
+              ? 'Güzel zafer ama hemen Radiant havasına girme, bu performansı 3 maç üst üste yap da görelim!'
+              : 'Bu kadar kill alıp kaybettiysen ya clutch anlarında elin titredi ya da takımla iletişimi kestin!'
+          }`,
       tag: 'ROAST • SAYGILI SATAŞMA'
     };
   }
 
   if (persona === 'caster') {
-    if (kd >= 1.3 && isWin) {
+    const bigPerf = isLol ? kda >= 3.2 && isWin : kd >= 1.3 && isWin;
+    if (bigPerf) {
       return {
-        headline: `🏆 LAN ARENASI AYAKTA! ${playerName} SUNUCUYU KAPATTI!`,
-        script: `İNANILMAZ BİR PERFORMANS! ${playerName}, ${gameLabel} sahnesinde ${agentOrChamp} ile tam ${kills} skor ve ${kd} K/D oranı yakaladı! ${
-          game === 'valorant' ? `Yüzde ${hs} headshot isabetiyle rakip takıma nefes aldırmadı!` : 'Takım savaşlarında tek başına oyunu çözdü!'
-        } İşte gerçek bir MVP performansı, alkışlar ${playerName} için!`,
+        headline: isLol
+          ? `🏆 SİHİRDAR VADİSİ AYAKTA! ${playerName} MAÇI TEK BAŞINA ÇÖZDÜ!`
+          : `🏆 LAN ARENASI AYAKTA! ${playerName} SUNUCUYU KAPATTI!`,
+        script: isLol
+          ? `İNANILMAZ BİR PERFORMANS! ${playerName}, ${gameLabel} sahnesinde ${agentOrChamp} ile ${kills}/${deaths}/${assists} (${cs} CS) skoruyla rakip takıma nefes aldırmadı! Takım savaşlarında kusursuz pozisyon alıp MVP ödülünü söktü aldı!`
+          : `İNANILMAZ BİR PERFORMANS! ${playerName}, ${gameLabel} sahnesinde ${agentOrChamp} ile tam ${kills} skor, ${kd} K/D ve %${hs} headshot yakaladı! İşte gerçek bir MVP performansı!`,
         tag: 'ESPOR SPİKERİ • HYPE'
       };
     }
     return {
       headline: `🎙️ ${playerName} Sahada Mücadeleyi Bırakmadı!`,
-      script: `${gameLabel} arenasında nefes kesen bir karşılaşma! ${playerName}, ${agentOrChamp} ile ${kills} kill, ${assists} asist üreterek takımını oyunda tutmaya çalıştı. ${
+      script: `${gameLabel} arenasında nefes kesen bir karşılaşma! ${playerName}, ${agentOrChamp} ile ${kills} kill, ${assists} asist${isLol ? ` ve ${cs} minyon` : ` (%${hs} HS)`} üreterek takımını oyunda tutmaya çalıştı. ${
         isWin
           ? 'Kritik anlardaki soğukkanlı kararlar galibiyeti getirdi!'
           : 'Skor tabelası bugün istediği gibi bitmese de bu tecrübe bir sonraki galibiyetin yakıtı olacak!'
@@ -80,11 +134,17 @@ export function generateCasterCommentary({
   if (persona === 'coach') {
     return {
       headline: `📢 BOOTCAMP DİSİPLİNİ — ${playerName} (${agentOrChamp})`,
-      script: `Dinle beni ${playerName}! ${kills}/${deaths}/${assists} (${kd} K/D) skoru kaydettin. ${
-        isWin
-          ? 'Kazandın diye gevşemek yok! Bir sonraki maçta ilk 30 saniyede bedava ölüm vermeyeceksin, ekonomi disiplini %100 olacak!'
-          : 'Bu mağlubiyeti bahane üretmeden analiz ediyoruz! Boş peek yok, takım arkadaşınla aynı anda çık, crossfire kur ve bir sonraki maçı söküp al!'
-      }`,
+      script: isLol
+        ? `Dinle beni ${playerName}! ${kills}/${deaths}/${assists} (${cs} CS) skoru kaydettin. ${
+            isWin
+              ? 'Kazandın diye gevşemek yok! Minyon kaçırmayı azaltıp objektiflerden 45 saniye önce totem kuracaksın!'
+              : 'Bahane yok! Haritaya bakmadan ittiğin her koridor rakip ormancıya bedava altın demek. Görüş kontrolünü %100 yap!'
+          }`
+        : `Dinle beni ${playerName}! ${kills}/${deaths}/${assists} (${kd} K/D, %${hs} HS) skoru kaydettin. ${
+            isWin
+              ? 'Kazandın diye gevşemek yok! Bir sonraki maçta ilk 30 saniyede bedava ölüm vermeyeceksin, ekonomi disiplini %100 olacak!'
+              : 'Bu mağlubiyeti bahane üretmeden analiz ediyoruz! Kuru peek yok, takım arkadaşınla aynı anda çık, crossfire kur ve bir sonraki maçı söküp al!'
+          }`,
       tag: 'YILLIK PRO • SERT ESPOR KOÇU'
     };
   }
@@ -92,7 +152,7 @@ export function generateCasterCommentary({
   if (persona === 'streamer') {
     return {
       headline: `🌙 Gece Yayını Sohbeti — ${playerName} (${agentOrChamp})`,
-      script: `Chat baksanıza, ${playerName} ${agentOrChamp} ile ${kills}/${deaths}/${assists} atmış! ${
+      script: `Chat baksanıza, ${playerName} ${agentOrChamp} ile ${kills}/${deaths}/${assists}${isLol ? ` (${cs} CS)` : ` (%${hs} HS)`} atmış! ${
         isWin
           ? 'Oha temiz galibiyet gelmiş kanka, kahveni tazele bir el daha akar bu mental ile!'
           : 'Olsun be kanka, gece lobisi böyle oluyor bazen. Takma kafana, müziği aç bir sonraki maçta intikamı alırsın!'
@@ -104,11 +164,17 @@ export function generateCasterCommentary({
   if (persona === 'sensei') {
     return {
       headline: `🧘 Sakin Sensei Yorumu — ${playerName}`,
-      script: `Acele eden nişancı hedefi kaçırır ${playerName}. ${agentOrChamp} ile ${kills}/${deaths}/${assists} oynadığın bu maç sana şunu öğretti: ${
-        deaths > kills
-          ? 'Öfke yerine sabrı seç; rakibin hata yapmasını bekle, o zaman her düello senin olur.'
-          : 'Dengeli ve dingin bir oyun sergiledin. Zihnini berrak tutarsan rank kendiliğinden yükselir.'
-      }`,
+      script: isLol
+        ? `Sabırsız sihirdar kule altında düşer ${playerName}. ${agentOrChamp} ile ${kills}/${deaths}/${assists} oynadığın bu maç sana şunu öğretti: ${
+            deaths > kills
+              ? 'Öfke yerine dalga yönetimini seç; rakibin hata yapmasını bekle, o zaman her takas senin olur.'
+              : 'Dengeli ve dingin bir oyun sergiledin. Harita farkındalığını korursan LP kendiliğinden akar.'
+          }`
+        : `Acele eden nişancı hedefi kaçırır ${playerName}. ${agentOrChamp} ile ${kills}/${deaths}/${assists} oynadığın bu maç sana şunu öğretti: ${
+            deaths > kills
+              ? 'Öfke yerine sabrı seç; rakibin hata yapmasını bekle, o zaman her düello senin olur.'
+              : 'Dengeli ve dingin bir oyun sergiledin. Zihnini berrak tutarsan rank kendiliğinden yükselir.'
+          }`,
       tag: 'YILLIK PRO • SAKİN SENSEİ'
     };
   }
@@ -116,15 +182,21 @@ export function generateCasterCommentary({
   // Pro Analyst
   return {
     headline: `🧠 Pro Analist Raporu — ${playerName} (${agentOrChamp})`,
-    script: `${gameLabel} maç özeti: ${kills}/${deaths}/${assists} (${kd} K/D). ${
-      deaths > kills
-        ? 'Ölüm sayın kill sayından yüksek; ilk düellolarda yalnız yakalanma oranını düşürüp takas (trade) mesafesinde kalmalısın.'
-        : 'Pozitif K/D ile istikrarlı bir etki bıraktın; bir sonraki aşama kritik round/objektif anlarında hayatta kalma oranını artırmak.'
-    } ${
-      game === 'valorant'
-        ? `Headshot oranın %${hs} — %25 üzeri için crosshair placement yüksekliğini kafa hizasında sabitle.`
-        : 'Koridor aşamasından sonra görüş kontrolü (totem) ve objektif zamanlamasına odaklan.'
-    }`,
+    script: isLol
+      ? `League of Legends maç özeti: ${kills}/${deaths}/${assists} (${kda} KDA • ${cs} CS). ${
+          deaths > kills
+            ? 'Ölüm sayın yüksek; koridor aşamasında ormancı takibini güçlendirip görüşsüz ileri çıkmaktan kaçınmalısın.'
+            : 'Pozitif KDA ile güçlü bir etki bıraktın; avantajını Ejder/Baron objektiflerine dönüştürmeye odaklan.'
+        } Dakika başı minyon hedefini 7.5+ üzerinde tutmak altın farkını açar.`
+      : `VALORANT maç özeti: ${kills}/${deaths}/${assists} (${kd} K/D • %${hs} HS). ${
+          deaths > kills
+            ? 'Ölüm sayın kill sayından yüksek; ilk düellolarda yalnız yakalanma oranını düşürüp takas (trade) mesafesinde kalmalısın.'
+            : 'Pozitif K/D ile istikrarlı bir etki bıraktın; bir sonraki aşama kritik round anlarında hayatta kalma oranını artırmak.'
+        } ${
+          hs >= 25
+            ? `Headshot oranın (%${hs}) çok iyi — pozisyon alma ve zamanlamaya odaklan.`
+            : `Headshot oranın %${hs} — %25 üzeri için crosshair placement yüksekliğini kafa hizasında sabitle.`
+        }`,
     tag: 'PRO ANALİST • TAKTİK'
   };
 }

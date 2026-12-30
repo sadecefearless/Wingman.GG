@@ -68,6 +68,9 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
   const [redeemCodeInput, setRedeemCodeInput] = useState('');
   const [redeemBusy, setRedeemBusy] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState(null);
+  const [promoInput, setPromoInput] = useState('');
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoMsg, setPromoMsg] = useState(null);
   const [activeFrameId, setActiveFrameId] = useState(() => getActiveProfileFrame(license).id);
   const [previewFrameId, setPreviewFrameId] = useState(() => getActiveProfileFrame(license).id);
   const [frameToast, setFrameToast] = useState('');
@@ -75,6 +78,38 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
   const isAnnualPro = isAnnualProLicense(license);
   const annualGiftCode = React.useMemo(() => getAnnualGiftCode(), []);
   const comparisonRef = React.useRef(null);
+
+  const handleRedeemPromoCode = async (e) => {
+    e.preventDefault();
+    setPromoMsg(null);
+    const cleanEmail = (googleEmail || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setPromoMsg({ type: 'error', text: 'Önce yukarıya Google e-posta adresini gir!' });
+      return;
+    }
+    if (!promoInput.trim()) return;
+    setPromoBusy(true);
+    try {
+      const base = (APP_CONFIG.BACKEND_URL || '').replace(/\/+$/, '');
+      const res = await fetch(`${base}/api/license`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'redeem-promo', code: promoInput.trim(), googleEmail: cleanEmail })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.license) {
+        onActivatePro(data.license);
+        setPromoInput('');
+        setPromoMsg({ type: 'success', text: data.message || 'Promo kodu aktif edildi!' });
+      } else {
+        setPromoMsg({ type: 'error', text: data.error || 'Promo kodu geçersiz.' });
+      }
+    } catch {
+      setPromoMsg({ type: 'error', text: 'Sunucuya bağlanılamadı.' });
+    } finally {
+      setPromoBusy(false);
+    }
+  };
 
   const handleRedeemItemSatisCode = async (e) => {
     e.preventDefault();
@@ -1190,6 +1225,38 @@ export default function PremiumView({ license, onActivatePro, onOpenKeyGen, lang
             </div>
           )}
         </div>
+
+        {/* Creator / Campaign Promo Code Redeem */}
+        <form
+          onSubmit={handleRedeemPromoCode}
+          className="max-w-2xl mx-auto p-4 rounded-xl bg-[#151921] border border-cyan-500/30 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-black text-cyan-300">🎟️ Yayıncı / Kampanya Promo Kodun mu Var?</span>
+            <span className="text-[10px] text-slate-400">Ücretsiz VIP deneme günleri</span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={promoInput}
+              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+              placeholder="Örn: WINGMAN3 veya YAYINCI7"
+              className="flex-1 bg-[#090B0E] border border-white/10 rounded-md px-3 py-2 text-xs font-mono text-cyan-300 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+            <button
+              type="submit"
+              disabled={promoBusy}
+              className="px-4 py-2 rounded-md bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs transition cursor-pointer disabled:opacity-50"
+            >
+              {promoBusy ? 'Kontrol...' : 'Promo Kodu Kullan'}
+            </button>
+          </div>
+          {promoMsg && (
+            <div className={`p-2 rounded text-[11px] font-bold ${promoMsg.type === 'success' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
+              {promoMsg.text}
+            </div>
+          )}
+        </form>
 
         {/* Annual Pro Exclusive: +7 Days Friend Gift Ticket */}
         <div className="max-w-2xl mx-auto p-5 rounded-2xl bg-gradient-to-r from-[#E5A93C]/15 via-[#151921] to-[#E63946]/10 border border-[#E5A93C]/40 flex flex-wrap items-center justify-between gap-4">

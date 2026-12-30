@@ -94,7 +94,11 @@
         <img src="/admin-icon.svg" alt="WINGMAN Admin" width="60" height="60" style="border-radius:16px;" />
         <h1 style="font-size:20px;margin:14px 0 6px;">WINGMAN.GG YÖNETİM</h1>
         <p style="font-size:12px;color:#94a3b8;margin:0 0 18px;">Yetkili sunucu güvenlik anahtarınızı girin.</p>
-        <input id="secretInput" type="password" placeholder="Yönetici Şifresi..." autocomplete="current-password" required />
+        <input id="secretInput" type="password" placeholder="Yönetici Şifresi..." autocomplete="off" required />
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;text-transform:none;font-size:12px;color:#cbd5e1;cursor:pointer;">
+          <input id="rememberCheck" type="checkbox" checked style="width:auto;margin:0;" />
+          <span>Beni hatırla (bir daha şifre sorma)</span>
+        </label>
         <button class="btn btn-gold" type="submit">🔒 Giriş Yap</button>
         <div class="err" id="loginErr"></div>
       </form>
@@ -112,6 +116,32 @@
         </div>
         <button class="btn btn-sm red" type="button" id="logoutBtn">Çıkış Yap</button>
       </header>
+
+      <!-- Live Site Analytics Strip -->
+      <div class="card" style="margin-bottom:20px;border-color:rgba(16,185,129,0.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;color:#34d399;">📈 Canlı Site İstatistikleri</h2>
+          <button class="btn btn-sm green" type="button" id="refreshStatsBtn">🔄 İstatistikleri Yenile</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+          <div style="padding:12px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:10px;color:#94a3b8;font-weight:700;">TOPLAM ZİYARET</div>
+            <div id="stTotal" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">0</div>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:10px;color:#94a3b8;font-weight:700;">BUGÜNKÜ ZİYARET</div>
+            <div id="stToday" style="font-size:22px;font-weight:900;color:#34d399;margin-top:4px;">0</div>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:10px;color:#94a3b8;font-weight:700;">PRO LAB KULLANIMI</div>
+            <div id="stProLab" style="font-size:22px;font-weight:900;color:#38bdf8;margin-top:4px;">0</div>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:10px;color:#94a3b8;font-weight:700;">EN POPÜLER ARAÇ</div>
+            <div id="stTopTool" style="font-size:15px;font-weight:900;color:#facc15;margin-top:8px;">—</div>
+          </div>
+        </div>
+      </div>
 
       <div class="grid">
         <div class="card" style="border-color: rgba(16, 185, 129, 0.35);">
@@ -159,6 +189,80 @@
         </div>
       </div>
 
+      <div class="grid" style="margin-top:20px;">
+        <div class="card" style="border-color:rgba(250,204,21,0.35);">
+          <h2>📢 Canlı Site Duyurusu Yayınla</h2>
+          <label for="annInput">Tüm Kullanıcılara Görünecek Duyuru Metni</label>
+          <input id="annInput" type="text" placeholder="Örn: 🔥 Yıllık Pro %65 indirimde! Yeni 27 araçlı Pro Lab yayında!" />
+          <label for="annTone">Renk Teması</label>
+          <select id="annTone">
+            <option value="gold" selected>👑 Altın (Kampanya / Duyuru)</option>
+            <option value="cyan">⚡ Mavi (Güncelleme)</option>
+            <option value="red">🔥 Kızıl (Acil / Önemli)</option>
+          </select>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="btn btn-sm green" type="button" id="publishAnnBtn" style="flex:1;padding:10px;">📢 Duyuruyu Yayınla</button>
+            <button class="btn btn-sm red" type="button" id="clearAnnBtn" style="padding:10px;">✕ Kaldır</button>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:rgba(56,189,248,0.35);max-height:280px;overflow-y:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;color:#38bdf8;">💬 Kullanıcı Öneri &amp; Hata Kutusu (<span id="fbCnt">0</span>)</h2>
+            <button class="btn btn-sm" type="button" id="refreshFbBtn">🔄 Yenile</button>
+          </div>
+          <div id="fbList" style="font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:20px;">
+        <div class="card" style="border-color:rgba(16,185,129,0.35);">
+          <h2>🎟️ Promo / Yayıncı Kupon Kodu Oluştur</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label for="promoCodeIn">Kod Adı</label>
+              <input id="promoCodeIn" type="text" placeholder="Örn: WINGMAN3" />
+            </div>
+            <div>
+              <label for="promoCreatorIn">Yayıncı / Not</label>
+              <input id="promoCreatorIn" type="text" placeholder="Örn: TikTok / Kick" />
+            </div>
+            <div>
+              <label for="promoDaysIn">Ücretsiz VIP Gün</label>
+              <input id="promoDaysIn" type="number" value="3" min="1" max="365" />
+            </div>
+            <div>
+              <label for="promoMaxIn">Max Kullanım</label>
+              <input id="promoMaxIn" type="number" value="100" min="1" max="10000" />
+            </div>
+          </div>
+          <button class="btn btn-sm green" type="button" id="createPromoBtn" style="width:100%;margin-top:12px;padding:10px;">✨ Promo Kodu Oluştur</button>
+          <div id="promoList" style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+        </div>
+
+        <div class="card" style="border-color:rgba(250,204,21,0.35);">
+          <h2>🗳️ Canlı Topluluk Anketi Yayınla</h2>
+          <label for="pollQ">Anket Sorusu</label>
+          <input id="pollQ" type="text" placeholder="Örn: Bu yamada en güçlü ajan hangisi?" />
+          <label for="pollOpts">Seçenekler (Virgülle ayır — 2 ila 4 seçenek)</label>
+          <input id="pollOpts" type="text" placeholder="Jett, Clove, Cypher, Iso" />
+          <button class="btn btn-sm green" type="button" id="publishPollBtn" style="width:100%;margin-top:12px;padding:10px;">🗳️ Yeni Anketi Yayınla</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;overflow-x:auto;border-color:rgba(56,189,248,0.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="margin:0;color:#38bdf8;">👥 Aktif VIP Kullanıcıları Yönet (<span id="vipCnt">0</span>)</h2>
+          <button class="btn btn-sm green" type="button" id="refreshVipBtn">🔄 VIP Listesini Yenile</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Google E-Posta</th><th>Paket</th><th>Durum / Kalan</th><th>İşlem</th></tr>
+          </thead>
+          <tbody id="vipBody"></tbody>
+        </table>
+      </div>
+
       <div class="card" style="margin-top:20px;overflow-x:auto;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
           <h2 style="margin:0;">📋 Son Üretilen Kodlar (<span id="cnt">0</span>)</h2>
@@ -180,7 +284,7 @@
 
     <script>
       const VAULT_KEY = 'wingman_web_admin_vault_v1';
-      let adminSecret = sessionStorage.getItem('wgm_web_admin_sec') || '';
+      let adminSecret = localStorage.getItem('wgm_web_admin_sec') || sessionStorage.getItem('wgm_web_admin_sec') || '';
       let lastBulk = '';
 
       const showToast = (m) => {
@@ -196,7 +300,45 @@
         : { label: 'Aylık VIP', days: 30 };
 
       const loadVault = () => { try { return JSON.parse(localStorage.getItem(VAULT_KEY) || '[]'); } catch { return []; } };
-      const saveVault = (v) => localStorage.setItem(VAULT_KEY, JSON.stringify(v));
+      const saveVault = (v) => {
+        localStorage.setItem(VAULT_KEY, JSON.stringify(v));
+        if (adminSecret) {
+          fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'save-vault', vault: v })
+          }).catch(() => {});
+        }
+      };
+
+      async function syncCloudVault() {
+        if (!adminSecret) return;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'get-vault' })
+          });
+          const data = await res.json();
+          if (res.ok && Array.isArray(data.vault)) {
+            const local = loadVault();
+            const map = new Map();
+            [...data.vault, ...local].forEach((item) => {
+              if (item && item.key && !map.has(item.key)) map.set(item.key, item);
+            });
+            const merged = Array.from(map.values()).slice(0, 300);
+            localStorage.setItem(VAULT_KEY, JSON.stringify(merged));
+            renderVault();
+            if (merged.length > data.vault.length) {
+              fetch('/api/license', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+                body: JSON.stringify({ action: 'save-vault', vault: merged })
+              }).catch(() => {});
+            }
+          }
+        } catch (_) {}
+      }
 
       function renderVault() {
         const list = loadVault();
@@ -227,10 +369,202 @@
         showToast('Kod listeden silindi!');
       };
 
+      async function loadVipAccounts() {
+        if (!adminSecret) return;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'list-vip-accounts' })
+          });
+          const data = await res.json();
+          const list = Array.isArray(data.accounts) ? data.accounts : [];
+          document.getElementById('vipCnt').textContent = list.filter((a) => a.isActive).length;
+          const tb = document.getElementById('vipBody');
+          if (!list.length) {
+            tb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:18px;">Henüz tanımlanmış VIP Google hesabı yok.</td></tr>';
+            return;
+          }
+          tb.innerHTML = list.map((a) => `
+            <tr>
+              <td style="font-weight:700;color:#fff;">${a.email}</td>
+              <td>${a.tierLabel}</td>
+              <td style="color:${a.isActive ? '#34d399' : '#fda4af'};font-weight:800;">
+                ${a.isActive ? `Aktif (${a.daysLeft > 3000 ? 'Ömür Boyu' : a.daysLeft + ' gün'})` : 'Pasif / İptal'}
+              </td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm green" onclick="extendVip('${a.email}', 30)">+30 Gün</button>
+                <button class="btn btn-sm red" onclick="revokeVip('${a.email}')">İptal Et</button>
+              </td>
+            </tr>`).join('');
+        } catch (_) {}
+      }
+
+      window.extendVip = async (email, days) => {
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'extend-account', googleEmail: email, days })
+        });
+        if (res.ok) { showToast(`${email} +${days} gün uzatıldı!`); loadVipAccounts(); }
+      };
+
+      window.revokeVip = async (email) => {
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'revoke-account', googleEmail: email })
+        });
+        if (res.ok) { showToast(`${email} VIP iptal edildi!`); loadVipAccounts(); }
+      };
+
+      async function loadFeedbackInbox() {
+        if (!adminSecret) return;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'list-feedback' })
+          });
+          const data = await res.json();
+          const list = Array.isArray(data.feedback) ? data.feedback : [];
+          document.getElementById('fbCnt').textContent = list.length;
+          const box = document.getElementById('fbList');
+          if (!list.length) {
+            box.innerHTML = '<div style="color:#64748b;">Henüz kullanıcı geri bildirimi yok.</div>';
+            return;
+          }
+          box.innerHTML = list.map((f) => `
+            <div style="padding:10px;border-radius:10px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-bottom:4px;">
+                <strong style="color:#38bdf8;">[${f.category}] ${f.sender}</strong>
+                <span>${f.date}</span>
+              </div>
+              <div>${f.message}</div>
+            </div>`).join('');
+        } catch (_) {}
+      }
+
+      document.getElementById('publishAnnBtn').addEventListener('click', async () => {
+        const text = document.getElementById('annInput').value.trim();
+        const tone = document.getElementById('annTone').value;
+        if (!text) return showToast('Duyuru metni yazın!');
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'set-announcement', text, tone, active: true })
+        });
+        if (res.ok) showToast('Canlı duyuru tüm sitede yayınlandı!');
+      });
+
+      document.getElementById('clearAnnBtn').addEventListener('click', async () => {
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'set-announcement', text: '', active: false })
+        });
+        if (res.ok) { document.getElementById('annInput').value = ''; showToast('Canlı duyuru kaldırıldı!'); }
+      });
+
+      document.getElementById('refreshFbBtn').addEventListener('click', loadFeedbackInbox);
+
+      async function loadLiveAnalytics() {
+        if (!adminSecret) return;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'get-analytics' })
+          });
+          const data = await res.json();
+          if (res.ok && data.analytics) {
+            document.getElementById('stTotal').textContent = data.analytics.totalViews || 0;
+            document.getElementById('stToday').textContent = data.analytics.todayViews || 0;
+            document.getElementById('stProLab').textContent = data.analytics.proLabViews || 0;
+            const top = data.analytics.topTools?.[0];
+            document.getElementById('stTopTool').textContent = top ? `${top.id} (${top.count}x)` : '—';
+          }
+        } catch (_) {}
+      }
+
+      document.getElementById('refreshStatsBtn').addEventListener('click', loadLiveAnalytics);
+
+      async function loadPromos() {
+        if (!adminSecret) return;
+        try {
+          const res = await fetch('/api/license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+            body: JSON.stringify({ action: 'list-promos' })
+          });
+          const data = await res.json();
+          const list = Array.isArray(data.promos) ? data.promos : [];
+          const box = document.getElementById('promoList');
+          if (!list.length) {
+            box.innerHTML = '<div style="color:#64748b;">Henüz promo kodu oluşturulmadı.</div>';
+            return;
+          }
+          box.innerHTML = list.map((p) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);">
+              <div><strong class="mono">${p.code}</strong> <span style="color:#94a3b8;">(${p.days}g • ${p.uses}/${p.maxUses} • ${p.creator})</span></div>
+              <button class="btn btn-sm red" onclick="deletePromo('${p.code}')">Sil</button>
+            </div>`).join('');
+        } catch (_) {}
+      }
+
+      window.deletePromo = async (code) => {
+        await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'delete-promo', code })
+        });
+        showToast(`${code} silindi!`);
+        loadPromos();
+      };
+
+      document.getElementById('createPromoBtn').addEventListener('click', async () => {
+        const code = document.getElementById('promoCodeIn').value.trim();
+        const creator = document.getElementById('promoCreatorIn').value.trim();
+        const days = parseInt(document.getElementById('promoDaysIn').value, 10) || 3;
+        const maxUses = parseInt(document.getElementById('promoMaxIn').value, 10) || 100;
+        if (!code) return showToast('Promo kodu yazın!');
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'create-promo', code, creator, days, maxUses })
+        });
+        if (res.ok) {
+          document.getElementById('promoCodeIn').value = '';
+          showToast('Promo kodu oluşturuldu!');
+          loadPromos();
+        }
+      });
+
+      document.getElementById('publishPollBtn').addEventListener('click', async () => {
+        const question = document.getElementById('pollQ').value.trim();
+        const options = document.getElementById('pollOpts').value.split(',').map((s) => s.trim()).filter(Boolean);
+        if (!question || options.length < 2) return showToast('Soru ve en az 2 seçenek girin!');
+        const res = await fetch('/api/license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Secret': adminSecret },
+          body: JSON.stringify({ action: 'set-poll', question, options })
+        });
+        if (res.ok) {
+          document.getElementById('pollQ').value = '';
+          document.getElementById('pollOpts').value = '';
+          showToast('Yeni canlı topluluk anketi yayınlandı!');
+        }
+      });
+
       function unlockUI() {
         document.getElementById('loginWrap').style.display = 'none';
         document.getElementById('adminWrap').style.display = 'block';
         renderVault();
+        syncCloudVault();
+        loadVipAccounts();
+        loadFeedbackInbox();
+        loadLiveAnalytics();
+        loadPromos();
       }
 
       async function verifySecret(sec) {
@@ -262,7 +596,12 @@
           const ok = await verifySecret(sec);
           if (ok) {
             adminSecret = sec;
-            sessionStorage.setItem('wgm_web_admin_sec', sec);
+            if (document.getElementById('rememberCheck')?.checked) {
+              localStorage.setItem('wgm_web_admin_sec', sec);
+            } else {
+              localStorage.removeItem('wgm_web_admin_sec');
+              sessionStorage.setItem('wgm_web_admin_sec', sec);
+            }
             unlockUI();
           } else {
             document.getElementById('loginErr').textContent = 'Hatalı yönetici şifresi.';
@@ -273,6 +612,7 @@
       });
 
       document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('wgm_web_admin_sec');
         sessionStorage.removeItem('wgm_web_admin_sec');
         location.reload();
       });
@@ -298,6 +638,7 @@
           box.style.display = 'block';
           document.getElementById('grantEmailInput').value = '';
           showToast('Google hesabına VIP tanımlandı!');
+          loadVipAccounts();
         } catch (err) {
           showToast(err.message || 'Hata oluştu');
         }
@@ -359,6 +700,8 @@
         renderVault();
         showToast('Toplu stok kodları temizlendi!');
       });
+
+      document.getElementById('refreshVipBtn').addEventListener('click', loadVipAccounts);
 
       document.getElementById('clearAllVaultBtn').addEventListener('click', () => {
         saveVault([]);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Mic,
   Volume2,
@@ -22,8 +22,11 @@ import {
   Palette,
   Plus,
   Trash2,
-  Lock
+  Lock,
+  Search,
+  Star
 } from 'lucide-react';
+import { APP_CONFIG } from '../config';
 import ProLabArenaTabs from './ProLabArenaTabs';
 import ProLabExtraTabs from './ProLabExtraTabs';
 import ProLabCompanionTabs from './ProLabCompanionTabs';
@@ -69,16 +72,62 @@ const VAL_MAPS = ['Ascent', 'Bind', 'Haven', 'Split', 'Lotus', 'Sunset', 'Icebox
 const LOL_LANES = ['Top', 'Jungle', 'Mid', 'ADC', 'Support'];
 const RANKS_LIST = Object.keys(RANK_ELO_MAP);
 
+const PROLAB_VOICES = [
+  { id: 'Puck', label: '🎙️ Puck (Canlı Espor Spikeri)' },
+  { id: 'Fenrir', label: '🔥 Fenrir (Derin / Sert Roast)' },
+  { id: 'Kore', label: '⚡ Kore (Enerjik Kadın)' },
+  { id: 'Aoede', label: '🌙 Aoede (Doğal & Akıcı)' }
+];
+
+function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+  const bin = atob(base64Pcm);
+  const pcmLen = bin.length;
+  const buffer = new ArrayBuffer(44 + pcmLen);
+  const view = new DataView(buffer);
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmLen, true);
+  for (let i = 0; i < pcmLen; i++) view.setUint8(44 + i, bin.charCodeAt(i));
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
 export default function ProLabView({
   initialTab = 'caster',
   license,
   valProfile,
   lolProfile,
+  lolLcuStatus,
+  valClientLive,
   onOpenPremium,
   theme = 'crimson',
-  onChangeTheme
+  onChangeTheme,
+  lang = 'tr'
 }) {
+  const isEn = lang === 'en';
   const [activeTool, setActiveTool] = useState(initialTab);
+  const [toolCategory, setToolCategory] = useState('all');
+  const [toolSearch, setToolSearch] = useState('');
+  const [favTools, setFavTools] = useState(() => {
+    try {
+      const arr = JSON.parse(localStorage.getItem('wingman_prolab_favs_v1') || '["caster","aim","timers"]');
+      return Array.isArray(arr) ? arr : ['caster', 'aim', 'timers'];
+    } catch {
+      return ['caster', 'aim', 'timers'];
+    }
+  });
   const [achievementState, setAchievementState] = useState(() => loadAchievementsState());
   const [unlockToast, setUnlockToast] = useState(null);
   const isAnnualPro = isAnnualProLicense(license);
@@ -102,18 +151,49 @@ export default function ProLabView({
   const [newAccKd, setNewAccKd] = useState('1.20');
   const [accError, setAccError] = useState('');
 
-  // 1. AI Caster & Roast state
+  // 1. AI Caster & Roast state (auto-synced from Riot profile or linked Riot ID)
+  const linkedRiotId = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('wingman_linked_account_v1') || '{}');
+      return saved.riotId || '';
+    } catch {
+      return '';
+    }
+  })();
+
   const [casterGame, setCasterGame] = useState('valorant');
   const [casterPersona, setCasterPersona] = useState('roast');
-  const [casterName, setCasterName] = useState(() => valProfile?.name || lolProfile?.name || 'WingmanOyuncu');
+  const [casterRiotInput, setCasterRiotInput] = useState(() => {
+    if (valProfile?.name && valProfile?.tag) return `${valProfile.name}#${valProfile.tag}`;
+    if (lolProfile?.name && lolProfile?.tag) return `${lolProfile.name}#${lolProfile.tag}`;
+    return linkedRiotId || '';
+  });
+  const [casterName, setCasterName] = useState(() => {
+    if (valProfile?.name) return valProfile.name;
+    if (lolProfile?.name) return lolProfile.name;
+    if (linkedRiotId) return linkedRiotId.split('#')[0];
+    if (license?.googleEmail) return license.googleEmail.split('@')[0];
+    return 'Oyuncu';
+  });
   const [casterAgent, setCasterAgent] = useState('Jett');
   const [casterKills, setCasterKills] = useState(11);
   const [casterDeaths, setCasterDeaths] = useState(17);
   const [casterAssists, setCasterAssists] = useState(4);
   const [casterHs, setCasterHs] = useState(19);
+  const [casterCs, setCasterCs] = useState(178);
   const [casterResult, setCasterResult] = useState('DEFEAT');
+  const [casterSyncBusy, setCasterSyncBusy] = useState(false);
+  const [casterSyncNote, setCasterSyncNote] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [casterVoice, setCasterVoice] = useState(() => localStorage.getItem('wingman_prolab_voice') || 'Puck');
+  const [casterVoiceStatus, setCasterVoiceStatus] = useState('');
+  const [casterVariation, setCasterVariation] = useState(0);
+  const [aiCustomScript, setAiCustomScript] = useState('');
+  const [aiGenBusy, setAiGenBusy] = useState(false);
   const [copiedCaster, setCopiedCaster] = useState(false);
+  const casterAudioRef = useRef(null);
+  const casterAudioCacheRef = useRef({});
+  const lastClientPhaseRef = useRef('');
 
   // 2. Pro DNA state
   const [dnaGame, setDnaGame] = useState('valorant');
@@ -156,6 +236,24 @@ export default function ProLabView({
   }, [initialTab]);
 
   useEffect(() => {
+    const base = (APP_CONFIG.BACKEND_URL || '').replace(/\/+$/, '');
+    fetch(`${base}/api/license`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'track-event', event: 'prolab', tool: activeTool })
+    }).catch(() => {});
+  }, [activeTool]);
+
+  const toggleFavTool = (e, id) => {
+    e.stopPropagation();
+    setFavTools((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try { localStorage.setItem('wingman_prolab_favs_v1', JSON.stringify(next)); } catch (_) {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
     if (license?.isPro) triggerUnlock('vip_club');
   }, [license?.isPro]);
 
@@ -165,7 +263,168 @@ export default function ProLabView({
     return () => clearInterval(t);
   }, [breakSeconds]);
 
-  const casterOutput = useMemo(
+  const applyProfileToCaster = (game, profile) => {
+    if (!profile) return false;
+    if (profile.name) setCasterName(profile.name);
+    const last = profile.recentMatches?.[0];
+    if (!last) return false;
+    const parts = String(last.kda || '').split('/').map((s) => parseInt(s.trim(), 10));
+    if (parts.length === 3 && !parts.some(Number.isNaN)) {
+      setCasterKills(parts[0]);
+      setCasterDeaths(parts[1]);
+      setCasterAssists(parts[2]);
+    } else if (last.kills !== undefined) {
+      setCasterKills(Number(last.kills) || 0);
+      setCasterDeaths(Number(last.deaths) || 0);
+      setCasterAssists(Number(last.assists) || 0);
+    }
+    if (game === 'lol') {
+      setCasterAgent(last.champion || 'Ahri');
+      setCasterCs(Number(last.cs) || 175);
+    } else {
+      setCasterAgent(last.agent || 'Jett');
+      const hsVal = parseInt(String(last.hs || profile.stats?.headshotPct || 22), 10);
+      setCasterHs(Number.isNaN(hsVal) ? 22 : hsVal);
+    }
+    setCasterResult(last.result === 'VICTORY' || last.win ? 'VICTORY' : 'DEFEAT');
+    setCasterSyncNote(`✓ ${profile.name}#${profile.tag || 'TR1'} son ${game === 'lol' ? 'LoL' : 'Valorant'} maçı yüklendi!`);
+    return true;
+  };
+
+  useEffect(() => {
+    if (casterGame === 'lol' && lolProfile) {
+      applyProfileToCaster('lol', lolProfile);
+    } else if (casterGame === 'valorant' && valProfile) {
+      applyProfileToCaster('valorant', valProfile);
+    }
+  }, [casterGame, valProfile, lolProfile]);
+
+  // Live Desktop Game Client Auto-Sync (LoL LCU & Valorant Local Client)
+  const liveClientBanner = useMemo(() => {
+    if (lolLcuStatus?.connected) {
+      const id = lolLcuStatus.summonerName
+        ? `${lolLcuStatus.summonerName}${lolLcuStatus.summonerTag ? `#${lolLcuStatus.summonerTag}` : ''}`
+        : 'LoL İstemcisi';
+      return { game: 'lol', id, phase: lolLcuStatus.phase || 'Açık' };
+    }
+    if (valClientLive?.connected) {
+      const id = valClientLive.playerName
+        ? `${valClientLive.playerName}${valClientLive.playerTag ? `#${valClientLive.playerTag}` : ''}`
+        : 'VALORANT İstemcisi';
+      return { game: 'valorant', id, phase: valClientLive.state || 'Açık' };
+    }
+    return null;
+  }, [lolLcuStatus, valClientLive]);
+
+  useEffect(() => {
+    if (lolLcuStatus?.connected) {
+      if (lolLcuStatus.summonerName) {
+        const tag = lolLcuStatus.summonerTag || 'TR1';
+        setCasterName(lolLcuStatus.summonerName);
+        setCasterRiotInput(`${lolLcuStatus.summonerName}#${tag}`);
+      }
+      const phase = String(lolLcuStatus.phase || '');
+      if (phase === 'EndOfGame' && lastClientPhaseRef.current !== 'EndOfGame') {
+        setCasterGame('lol');
+        setCasterSyncNote('🎮 LoL maçı bitti! Son maç istatistiğin otomatik çekiliyor...');
+        setTimeout(() => handleFetchLastMatchFromRiot(), 1200);
+      }
+      lastClientPhaseRef.current = phase;
+    } else if (valClientLive?.connected && valClientLive.playerName) {
+      const tag = valClientLive.playerTag || 'TR1';
+      setCasterName(valClientLive.playerName);
+      setCasterRiotInput(`${valClientLive.playerName}#${tag}`);
+    }
+  }, [lolLcuStatus, valClientLive]);
+
+  const handleFetchLastMatchFromRiot = async (gameOverride = casterGame, riotIdOverride = casterRiotInput) => {
+    const raw = (riotIdOverride || '').trim();
+    if (!raw || !raw.includes('#')) {
+      setCasterSyncNote('Örn: Nick#TR1 şeklinde Riot ID girin.');
+      return;
+    }
+    const [rNameRaw, rTagRaw] = raw.split('#');
+    const rName = rNameRaw.trim();
+    const rTag = rTagRaw.trim();
+    setCasterSyncBusy(true);
+    setCasterSyncNote(`⏳ ${rName}#${rTag} gerçek son ${gameOverride === 'lol' ? 'LoL' : 'Valorant'} maçı çekiliyor...`);
+    try {
+      const base = (APP_CONFIG.BACKEND_URL || '').replace(/\/+$/, '');
+      if (gameOverride === 'lol') {
+        const res = await fetch(`${base}/api/riot?name=${encodeURIComponent(rName)}&tag=${encodeURIComponent(rTag)}&region=tr1`);
+        const data = await res.json();
+        if (res.ok && data?.ok && data.profile?.recentMatches?.length) {
+          applyProfileToCaster('lol', data.profile);
+        } else {
+          setCasterName(rName);
+          setCasterSyncNote(data?.error || 'LoL son maçı alınamadı (Riot API key kontrol edin).');
+        }
+      } else {
+        const path = `/valorant/v3/matches/eu/${encodeURIComponent(rName)}/${encodeURIComponent(rTag)}?size=1`;
+        const res = await fetch(`${base}/api/henrik?path=${encodeURIComponent(path)}`);
+        const json = await res.json();
+        const match = Array.isArray(json?.data) ? json.data[0] : null;
+        const players = match?.players?.all_players || [];
+        const me = players.find(
+          (p) =>
+            String(p.name || '').toLowerCase() === rName.toLowerCase() &&
+            String(p.tag || '').toLowerCase() === rTag.toLowerCase()
+        ) || players.find((p) => String(p.name || '').toLowerCase() === rName.toLowerCase());
+
+        if (res.ok && match && me) {
+          const kills = Number(me.stats?.kills) || 0;
+          const deaths = Number(me.stats?.deaths) || 0;
+          const assists = Number(me.stats?.assists) || 0;
+          const hs = Number(me.stats?.headshots) || 0;
+          const bs = Number(me.stats?.bodyshots) || 0;
+          const ls = Number(me.stats?.legshots) || 0;
+          const totalShots = hs + bs + ls;
+          const hsPct = totalShots > 0 ? Math.round((hs / totalShots) * 100) : 20;
+          const myTeamKey = String(me.team || 'Blue').toLowerCase();
+          const won = Boolean(match.teams?.[myTeamKey]?.has_won);
+
+          setCasterName(me.name || rName);
+          setCasterAgent(me.character || 'Jett');
+          setCasterKills(kills);
+          setCasterDeaths(deaths);
+          setCasterAssists(assists);
+          setCasterHs(hsPct);
+          setCasterResult(won ? 'VICTORY' : 'DEFEAT');
+          setCasterSyncNote(`✓ ${me.name}#${me.tag} gerçek son Valorant maçı (${match.metadata?.map || 'Harita'}) yüklendi!`);
+        } else {
+          setCasterName(rName);
+          setCasterSyncNote('Valorant son maçı bulunamadı (Riot ID veya bölge kontrol edin).');
+        }
+      }
+    } catch {
+      setCasterSyncNote('Sunucuya bağlanılamadı.');
+    } finally {
+      setCasterSyncBusy(false);
+    }
+  };
+
+  // Auto-fetch REAL last match whenever opening Pro Lab or switching Valorant <-> LoL if a Riot ID is set
+  const autoFetchKeyRef = useRef('');
+  useEffect(() => {
+    if (activeTool !== 'caster') return;
+    if (casterGame === 'lol' && lolProfile?.recentMatches?.length) {
+      applyProfileToCaster('lol', lolProfile);
+      return;
+    }
+    if (casterGame === 'valorant' && valProfile?.recentMatches?.length) {
+      applyProfileToCaster('valorant', valProfile);
+      return;
+    }
+    if (casterRiotInput && casterRiotInput.includes('#')) {
+      const fetchKey = `${casterGame}::${casterRiotInput.trim().toLowerCase()}`;
+      if (autoFetchKeyRef.current !== fetchKey) {
+        autoFetchKeyRef.current = fetchKey;
+        handleFetchLastMatchFromRiot(casterGame, casterRiotInput);
+      }
+    }
+  }, [activeTool, casterGame]);
+
+  const baseCasterOutput = useMemo(
     () =>
       generateCasterCommentary({
         game: casterGame,
@@ -175,11 +434,69 @@ export default function ProLabView({
         deaths: Number(casterDeaths) || 0,
         assists: Number(casterAssists) || 0,
         hs: Number(casterHs) || 0,
+        cs: Number(casterCs) || 0,
         result: casterResult,
-        agentOrChamp: casterAgent || (casterGame === 'lol' ? 'Ahri' : 'Jett')
+        agentOrChamp: casterAgent || (casterGame === 'lol' ? 'Ahri' : 'Jett'),
+        variation: casterVariation
       }),
-    [casterGame, casterPersona, casterName, casterKills, casterDeaths, casterAssists, casterHs, casterResult, casterAgent]
+    [casterGame, casterPersona, casterName, casterKills, casterDeaths, casterAssists, casterHs, casterCs, casterResult, casterAgent, casterVariation]
   );
+
+  const casterOutput = useMemo(
+    () => (aiCustomScript ? { ...baseCasterOutput, script: aiCustomScript } : baseCasterOutput),
+    [baseCasterOutput, aiCustomScript]
+  );
+
+  const aiReqIdRef = useRef(0);
+
+  useEffect(() => {
+    if (activeTool !== 'caster') return;
+    const reqId = ++aiReqIdRef.current;
+    const timer = setTimeout(async () => {
+      setAiGenBusy(true);
+      const personaLabels = {
+        roast: 'esprili, samimi Türk arkadaş yorumcusu (kanka diye hitap et; oyuncu iyi oynadıysa hakkını verip öv, kötü oynadıysa tatlı sert roast at)',
+        caster: 'heyecanlı LAN turnuvası Türk espor spikeri (iyi oynadıysa coşkuyla kutla, kötü oynadıysa dramatik ve gerçekçi anlat)',
+        analyst: 'ciddi ve taktiksel profesyonel espor analisti (iyi oynadıysa neyi doğru yaptığını, kötü oynadıysa neyi düzeltmesi gerektiğini net söyle)',
+        coach: 'sert ve disiplinli espor bootcamp koçu (iyi oynadıysa takdir edip hedef yükselt, kötü oynadıysa net uyar)',
+        streamer: 'rahat, samimi gece Twitch/Kick yayıncısı (iyi oynadıysa chatle birlikte öv, kötü oynadıysa takıl ve moral ver)',
+        sensei: 'bilge, sakin ve mental odaklı espor sensei'
+      };
+      const isLol = casterGame === 'lol';
+      const k = Number(casterKills) || 0;
+      const d = Number(casterDeaths) || 0;
+      const a = Number(casterAssists) || 0;
+      const kd = d > 0 ? +(k / d).toFixed(2) : k;
+      const kda = d > 0 ? +((k + a) / d).toFixed(2) : k + a;
+      const perfLabel = isLol
+        ? kda >= 3.0 ? 'ÇOK İYİ OYNADI (öv ve tebrik et)' : kda < 1.4 ? 'KÖTÜ OYNADI (dürüstçe eleştir / roast at)' : 'ORTA OYNADI (hem artısını hem eksiğini söyle)'
+        : kd >= 1.25 ? 'ÇOK İYİ OYNADI (öv ve tebrik et)' : kd < 0.8 ? 'KÖTÜ OYNADI (dürüstçe eleştir / roast at)' : 'ORTA OYNADI (hem artısını hem eksiğini söyle)';
+
+      const statLine = isLol
+        ? `Oyun: League of Legends (5v5). Şampiyon: ${casterAgent}. Skor: ${k}/${d}/${a} (${kda} KDA). Minyon (CS): ${casterCs}. Sonuç: ${casterResult === 'VICTORY' ? 'Zafer' : 'Bozgun'}. Değerlendirme: ${perfLabel}.`
+        : `Oyun: VALORANT (5v5). Ajan: ${casterAgent}. Skor: ${k}/${d}/${a} (${kd} K/D). Headshot oranı: %${casterHs}. Sonuç: ${casterResult === 'VICTORY' ? 'Zafer' : 'Bozgun'}. Değerlendirme: ${perfLabel}.`;
+
+      const prompt = `Sen ${personaLabels[casterPersona] || personaLabels.roast} rolündesin. Oyuncunun adı "${casterName}". ${statLine} Kurallar: 1) İyi oynadıysa öv, kötü oynadıysa eleştir; skora birebir uyumlu ol. 2) LoL ise kesinlikle silah/poligon/headshot deme sadece LoL terimleri kullan. 3) Asla 6. oyuncu esprisi yapma. 4) Doğal, özgün, akıcı 2-3 cümle Türkçe yorum yaz. Sadece yorum metnini döndür, başlık veya tırnak işareti koyma.`;
+
+      try {
+        const base = (APP_CONFIG.BACKEND_URL || '').replace(/\/+$/, '');
+        const res = await fetch(`${base}/api/gemini`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'match_analysis', prompt })
+        });
+        const data = await res.json();
+        if (reqId === aiReqIdRef.current && res.ok && data?.text && data.text.trim().length > 15) {
+          setAiCustomScript(data.text.trim().replace(/^["“]|["”]$/g, ''));
+        }
+      } catch (_) {
+      } finally {
+        if (reqId === aiReqIdRef.current) setAiGenBusy(false);
+      }
+    }, 550);
+
+    return () => clearTimeout(timer);
+  }, [activeTool, casterGame, casterPersona, casterName, casterKills, casterDeaths, casterAssists, casterHs, casterCs, casterResult, casterAgent]);
 
   const dnaMatches = useMemo(
     () => matchProDNA({ game: dnaGame, kd: Number(dnaKd), hsOrCs: Number(dnaSecond), aggression: Number(dnaAgg) }),
@@ -194,26 +511,107 @@ export default function ProLabView({
   );
   const levelInfo = useMemo(() => calculateLevelFromXp(achievementState.unlockedIds), [achievementState.unlockedIds]);
 
-  const handleSpeakCaster = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (isSpeaking) {
+  const stopCasterVoice = () => {
+    if (casterAudioRef.current) {
+      try {
+        casterAudioRef.current.pause();
+        casterAudioRef.current.currentTime = 0;
+      } catch (_) {}
+      casterAudioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      setIsSpeaking(false);
+    }
+    setIsSpeaking(false);
+    setCasterVoiceStatus('');
+  };
+
+  useEffect(() => () => stopCasterVoice(), []);
+
+  const handleSpeakCaster = async () => {
+    if (isSpeaking) {
+      stopCasterVoice();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(casterOutput.script);
-    utter.lang = 'tr-TR';
-    utter.rate = casterPersona === 'caster' ? 1.12 : 1.02;
-    utter.pitch = casterPersona === 'roast' ? 0.95 : 1.05;
-    utter.onend = () => setIsSpeaking(false);
-    utter.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utter);
+    stopCasterVoice();
     triggerUnlock('roast_survivor');
     if (Number(casterKills) >= 30) triggerUnlock('terminator_30');
     if (Number(casterDeaths) === 0 && casterResult === 'VICTORY') triggerUnlock('ghost_0_deaths');
     if (casterGame === 'valorant' && Number(casterHs) >= 30) triggerUnlock('hs_machine');
+
+    const text = casterOutput.script;
+    const cacheKey = `${casterVoice}::${text}`;
+
+    const playWav = (url) => {
+      const audio = new Audio(url);
+      audio.volume = 1.0;
+      casterAudioRef.current = audio;
+      setIsSpeaking(true);
+      setCasterVoiceStatus(`🎙️ Gemini Stüdyo Sesi (${casterVoice})`);
+      audio.onended = () => {
+        setIsSpeaking(false);
+        setCasterVoiceStatus('');
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        setCasterVoiceStatus('');
+      };
+      audio.play().catch(() => setIsSpeaking(false));
+    };
+
+    if (casterAudioCacheRef.current[cacheKey]) {
+      playWav(casterAudioCacheRef.current[cacheKey]);
+      return;
+    }
+
+    // 1. Primary: Studio-Quality Google Gemini 2.5 Flash Native TTS via /api/gemini
+    setIsSpeaking(true);
+    setCasterVoiceStatus(`✨ Gemini Doğal Türkçe (${casterVoice}) sesi hazırlanıyor...`);
+    try {
+      const base = (APP_CONFIG.BACKEND_URL || '').replace(/\/+$/, '');
+      const res = await fetch(`${base}/api/gemini`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'tts', text, voiceName: casterVoice })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const b64 = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (b64) {
+          const wavUrl = pcmBase64ToWavUrl(b64, 24000);
+          casterAudioCacheRef.current[cacheKey] = wavUrl;
+          playWav(wavUrl);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Fallback: Pick the best Neural/Natural Turkish browser voice (Emel / Ahmet Online / Google Türkçe)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const voices = window.speechSynthesis.getVoices() || [];
+      const trVoices = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('tr'));
+      const bestVoice =
+        trVoices.find((v) => /natural|online|google|emel|ahmet/i.test(v.name)) || trVoices[0] || null;
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'tr-TR';
+      if (bestVoice) utter.voice = bestVoice;
+      utter.rate = casterPersona === 'caster' ? 1.08 : 1.0;
+      utter.pitch = casterPersona === 'roast' ? 0.96 : 1.02;
+      utter.onend = () => {
+        setIsSpeaking(false);
+        setCasterVoiceStatus('');
+      };
+      utter.onerror = () => {
+        setIsSpeaking(false);
+        setCasterVoiceStatus('');
+      };
+      setCasterVoiceStatus(bestVoice ? `🔊 ${bestVoice.name}` : '🔊 Türkçe Ses');
+      window.speechSynthesis.speak(utter);
+    } else {
+      setIsSpeaking(false);
+      setCasterVoiceStatus('');
+    }
   };
 
   const handleCopyCaster = () => {
@@ -248,34 +646,55 @@ export default function ProLabView({
   };
 
   const TOOLS = [
-    { id: 'caster', label: 'AI Spiker & Roast', icon: Mic, emoji: '🎙️' },
-    { id: 'aim', label: 'Aim & Refleks', icon: Flame, emoji: '🎯' },
-    { id: 'vs', label: '1v1 Arkadaş VS', icon: Swords, emoji: '⚖️' },
-    { id: 'skins', label: 'Skin & VP', icon: Sparkles, emoji: '🔫' },
-    { id: 'quests', label: 'Günlük Görev', icon: Trophy, emoji: '🔥' },
-    { id: 'dna', label: 'Pro DNA', icon: Dna, emoji: '🧬' },
-    { id: 'draft', label: 'Draft Sihirbazı', icon: Bot, emoji: '🤖' },
-    { id: 'custom5v5', label: '5v5 Özel Lig', icon: Swords, emoji: '⚔️' },
-    { id: 'tilt', label: 'Tilt Kalkanı', icon: ShieldAlert, emoji: '🚨' },
-    { id: 'card', label: 'Espor Kartı (PNG)', icon: ImageIcon, emoji: '📸' },
-    { id: 'accounts', label: 'Hesaplar & Temalar', icon: Palette, emoji: '🎨' },
-    { id: 'bracket', label: 'Turnuva Ağacı', icon: Trophy, emoji: '🏆' },
-    { id: 'setup', label: 'eDPI & Setup', icon: Sparkles, emoji: '🖱️' },
-    { id: 'report', label: 'Sezon Karnesi', icon: Award, emoji: '📋' },
-    { id: 'strat', label: 'Taktik Ruleti', icon: Flame, emoji: '🎲' },
-    { id: 'focus', label: 'Odak & Clutch Ses', icon: Volume2, emoji: '🎧' },
-    { id: 'timers', label: 'Canlı Sayaçlar', icon: Timer, emoji: '⏱️' },
-    { id: 'rankgoal', label: 'Rank Hedef', icon: Trophy, emoji: '🎯' },
-    { id: 'lfg', label: 'Duo Kartı (LFG)', icon: Users, emoji: '🤝' },
-    { id: 'vod', label: 'VOD Defteri', icon: Award, emoji: '🎬' },
-    { id: 'mistakes', label: 'Hata Sayacı', icon: ShieldAlert, emoji: '🧠' },
-    { id: 'pool', label: 'Ajan/Şamp. Havuzu', icon: Sparkles, emoji: '🎯' },
-    { id: 'chatcmds', label: 'Yayıncı Komutları', icon: Mic, emoji: '💬' },
-    { id: 'fps', label: 'FPS & Ping', icon: Flame, emoji: '⚡' },
-    { id: 'counter', label: 'Counter Rehberi', icon: ShieldAlert, emoji: '⚔️' },
-    { id: 'hof', label: 'Hall of Fame', icon: Trophy, emoji: '🏛️' },
-    { id: 'achievements', label: 'Başarımlar', icon: Award, emoji: '🏅' }
+    { id: 'caster', cat: 'ai', label: isEn ? 'AI Caster & Roast' : 'AI Spiker & Roast', icon: Mic, emoji: '🎙️' },
+    { id: 'aim', cat: 'match', label: isEn ? 'Aim & Reflex' : 'Aim & Refleks', icon: Flame, emoji: '🎯' },
+    { id: 'vs', cat: 'cards', label: isEn ? '1v1 Friend VS' : '1v1 Arkadaş VS', icon: Swords, emoji: '⚖️' },
+    { id: 'skins', cat: 'tools', label: isEn ? 'Skins & VP' : 'Skin & VP', icon: Sparkles, emoji: '🔫' },
+    { id: 'quests', cat: 'tools', label: isEn ? 'Daily Quests' : 'Günlük Görev', icon: Trophy, emoji: '🔥' },
+    { id: 'dna', cat: 'ai', label: isEn ? 'Pro DNA' : 'Pro DNA', icon: Dna, emoji: '🧬' },
+    { id: 'draft', cat: 'ai', label: isEn ? 'Draft Co-Pilot' : 'Draft Sihirbazı', icon: Bot, emoji: '🤖' },
+    { id: 'custom5v5', cat: 'match', label: isEn ? '5v5 Custom League' : '5v5 Özel Lig', icon: Swords, emoji: '⚔️' },
+    { id: 'tilt', cat: 'ai', label: isEn ? 'Tilt Shield' : 'Tilt Kalkanı', icon: ShieldAlert, emoji: '🚨' },
+    { id: 'card', cat: 'cards', label: isEn ? 'Esports Card (PNG)' : 'Espor Kartı (PNG)', icon: ImageIcon, emoji: '📸' },
+    { id: 'accounts', cat: 'tools', label: isEn ? 'Accounts & Themes' : 'Hesaplar & Temalar', icon: Palette, emoji: '🎨' },
+    { id: 'bracket', cat: 'match', label: isEn ? 'Tournament Bracket' : 'Turnuva Ağacı', icon: Trophy, emoji: '🏆' },
+    { id: 'setup', cat: 'cards', label: isEn ? 'eDPI & Setup' : 'eDPI & Setup', icon: Sparkles, emoji: '🖱️' },
+    { id: 'report', cat: 'cards', label: isEn ? 'Season Report Card' : 'Sezon Karnesi', icon: Award, emoji: '📋' },
+    { id: 'strat', cat: 'match', label: isEn ? 'Strat Roulette' : 'Taktik Ruleti', icon: Flame, emoji: '🎲' },
+    { id: 'focus', cat: 'tools', label: isEn ? 'Focus & Clutch Audio' : 'Odak & Clutch Ses', icon: Volume2, emoji: '🎧' },
+    { id: 'timers', cat: 'match', label: isEn ? 'Live Match Timers' : 'Canlı Sayaçlar', icon: Timer, emoji: '⏱️' },
+    { id: 'rankgoal', cat: 'ai', label: isEn ? 'Rank Goal Calc' : 'Rank Hedef', icon: Trophy, emoji: '🎯' },
+    { id: 'lfg', cat: 'cards', label: isEn ? 'Duo / LFG Card' : 'Duo Kartı (LFG)', icon: Users, emoji: '🤝' },
+    { id: 'vod', cat: 'ai', label: isEn ? 'VOD Notebook' : 'VOD Defteri', icon: Award, emoji: '🎬' },
+    { id: 'mistakes', cat: 'ai', label: isEn ? 'Mistake Tracker' : 'Hata Sayacı', icon: ShieldAlert, emoji: '🧠' },
+    { id: 'pool', cat: 'match', label: isEn ? 'Agent/Champ Pool' : 'Ajan/Şamp. Havuzu', icon: Sparkles, emoji: '🎯' },
+    { id: 'chatcmds', cat: 'cards', label: isEn ? 'Streamer Commands' : 'Yayıncı Komutları', icon: Mic, emoji: '💬' },
+    { id: 'fps', cat: 'tools', label: isEn ? 'FPS & Ping Boost' : 'FPS & Ping', icon: Flame, emoji: '⚡' },
+    { id: 'counter', cat: 'match', label: isEn ? 'Counter Cheat Sheet' : 'Counter Rehberi', icon: ShieldAlert, emoji: '⚔️' },
+    { id: 'hof', cat: 'cards', label: isEn ? 'Hall of Fame' : 'Hall of Fame', icon: Trophy, emoji: '🏛️' },
+    { id: 'achievements', cat: 'tools', label: isEn ? 'Achievements' : 'Başarımlar', icon: Award, emoji: '🏅' }
   ];
+
+  const CATEGORIES = [
+    { id: 'all', label: isEn ? 'All (27)' : 'Tümü (27)' },
+    { id: 'favs', label: isEn ? `⭐ Favorites (${favTools.length})` : `⭐ Favoriler (${favTools.length})` },
+    { id: 'ai', label: isEn ? '🤖 AI & Analysis' : '🤖 AI & Analiz' },
+    { id: 'match', label: isEn ? '⚔️ Match & Team' : '⚔️ Maç & Takım' },
+    { id: 'cards', label: isEn ? '📸 Cards & Streamer' : '📸 Kart & Yayıncı' },
+    { id: 'tools', label: isEn ? '⚡ Utilities' : '⚡ Araçlar' }
+  ];
+
+  const visibleTools = TOOLS.filter((t) => {
+    const matchesCat =
+      toolCategory === 'all'
+        ? true
+        : toolCategory === 'favs'
+        ? favTools.includes(t.id)
+        : t.cat === toolCategory;
+    const q = toolSearch.trim().toLowerCase();
+    const matchesSearch = !q || t.label.toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
+  });
 
   const formatTimer = (sec) => {
     const m = Math.floor(sec / 60);
@@ -306,14 +725,24 @@ export default function ProLabView({
               WINGMAN PRO LAB
             </span>
             <span className="text-[11px] text-slate-400 font-semibold">
-              Seviye {levelInfo.level} • {levelInfo.totalXp} XP
+              {isEn ? `Level ${levelInfo.level} • ${levelInfo.totalXp} XP` : `Seviye ${levelInfo.level} • ${levelInfo.totalXp} XP`}
             </span>
+            {liveClientBanner && (
+              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-black flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  Canlı İstemci Bağlı: {liveClientBanner.id} ({liveClientBanner.phase})
+                </span>
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-black tracking-tight text-white">
-            Espor Oyuncu Stüdyosu &amp; Akıllı Araçlar
+            {isEn ? 'Esports Player Studio & Smart Toolkit' : 'Espor Oyuncu Stüdyosu & Akıllı Araçlar'}
           </h1>
           <p className="text-xs text-slate-400">
-            Sesli AI Spiker &amp; Roast, Pro DNA, Draft Sihirbazı, 10 Kişilik Dengeli 5v5, Tilt Kalkanı ve Başarımlar tek merkezde.
+            {isEn
+              ? 'Voice AI Caster & Roast, Aim Arena, 1v1 VS Cards, Pro DNA, Draft Co-Pilot, 5v5 Custom League, Live Timers, Brackets & more.'
+              : 'Sesli AI Spiker & Roast, Pro DNA, Draft Sihirbazı, 10 Kişilik Dengeli 5v5, Tilt Kalkanı, Canlı Sayaçlar ve Başarımlar tek merkezde.'}
           </p>
         </div>
 
@@ -341,26 +770,74 @@ export default function ProLabView({
         </button>
       </div>
 
-      {/* 6-Tool Tab Bar */}
-      <div className="flex flex-wrap gap-2">
-        {TOOLS.map((t) => {
-          const isActive = activeTool === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTool(t.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border ${
-                isActive
-                  ? 'bg-[#1C212B] text-white border-[#E63946] shadow-md'
-                  : 'bg-[#151921] text-slate-400 border-white/[0.07] hover:text-white hover:bg-[#1A1F29]'
-              }`}
-            >
-              <span>{t.emoji}</span>
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+      {/* Category Filter + Instant Search + Starred Favorites */}
+      <div className="p-3.5 rounded-xl bg-[#151921] border border-white/[0.08] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setToolCategory(c.id)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer border ${
+                  toolCategory === c.id
+                    ? 'bg-[#E63946] text-white border-[#E63946]'
+                    : 'bg-[#090B0E] text-slate-300 border-white/10 hover:text-white'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={toolSearch}
+              onChange={(e) => setToolSearch(e.target.value)}
+              placeholder={isEn ? 'Search 27 tools...' : '27 araç içinde ara...'}
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#090B0E] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {visibleTools.map((t) => {
+            const isActive = activeTool === t.id;
+            const isFav = favTools.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTool(t.id)}
+                className={`pl-3 pr-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border ${
+                  isActive
+                    ? 'bg-[#1C212B] text-white border-[#E63946] shadow-md'
+                    : 'bg-[#090B0E] text-slate-300 border-white/[0.07] hover:text-white hover:bg-[#1A1F29]'
+                }`}
+              >
+                <span>{t.emoji}</span>
+                <span>{t.label}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => toggleFavTool(e, t.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && toggleFavTool(e, t.id)}
+                  title={isFav ? 'Favoriden çıkar' : 'Favoriye sabitle'}
+                  className={`ml-0.5 p-0.5 rounded hover:bg-white/10 ${isFav ? 'text-[#E5A93C]' : 'text-slate-600 hover:text-slate-300'}`}
+                >
+                  <Star className="w-3 h-3" fill={isFav ? '#E5A93C' : 'none'} />
+                </span>
+              </button>
+            );
+          })}
+          {visibleTools.length === 0 && (
+            <div className="text-xs text-slate-400 py-2">
+              {isEn ? 'No matching tool found.' : 'Aramana uygun araç bulunamadı.'}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Arena Tabs: Aim & Reflex, 1v1 Friend VS, Skin Loadout VP, Daily Quests */}
@@ -440,7 +917,24 @@ export default function ProLabView({
                   type="button"
                   onClick={() => {
                     setCasterGame(g);
-                    setCasterAgent(g === 'lol' ? 'Ahri' : 'Jett');
+                    setCasterSyncNote('');
+                    if (g === 'lol') {
+                      if (!applyProfileToCaster('lol', lolProfile)) {
+                        setCasterAgent('Ahri');
+                        setCasterKills(6);
+                        setCasterDeaths(7);
+                        setCasterAssists(9);
+                        setCasterCs(182);
+                      }
+                    } else {
+                      if (!applyProfileToCaster('valorant', valProfile)) {
+                        setCasterAgent('Jett');
+                        setCasterKills(14);
+                        setCasterDeaths(16);
+                        setCasterAssists(4);
+                        setCasterHs(21);
+                      }
+                    }
                   }}
                   className={`py-1.5 rounded-md text-xs font-bold border transition cursor-pointer ${
                     casterGame === g
@@ -451,6 +945,29 @@ export default function ProLabView({
                   {g === 'valorant' ? 'VALORANT' : 'League of Legends'}
                 </button>
               ))}
+            </div>
+
+            {/* Live Riot Account Last-Match Sync Bar */}
+            <div className="p-2.5 rounded-lg bg-[#090B0E] border border-cyan-500/25 space-y-1.5">
+              <div className="text-[10px] font-bold text-cyan-300">🔄 Riot Hesabından Son Maçı Otomatik Çek</div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={casterRiotInput}
+                  onChange={(e) => setCasterRiotInput(e.target.value)}
+                  placeholder="Riot ID (ör. Faker#KR1 veya Nick#TR1)"
+                  className="flex-1 px-2.5 py-1.5 rounded bg-[#151921] border border-white/10 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  disabled={casterSyncBusy}
+                  onClick={() => handleFetchLastMatchFromRiot(casterGame, casterRiotInput)}
+                  className="px-3 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-black text-[11px] font-black cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {casterSyncBusy ? '...' : 'Son Maçı Çek'}
+                </button>
+              </div>
+              {casterSyncNote && <div className="text-[10px] text-emerald-400 font-semibold">{casterSyncNote}</div>}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -490,8 +1007,14 @@ export default function ProLabView({
                 <input type="number" min="0" max="60" value={casterAssists} onChange={(e) => setCasterAssists(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#090B0E] border border-white/10 text-xs text-white" />
               </div>
               <div>
-                <label className="text-[10px] text-slate-400 font-bold block mb-1">HS %</label>
-                <input type="number" min="0" max="100" value={casterHs} onChange={(e) => setCasterHs(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#090B0E] border border-white/10 text-xs text-white" />
+                <label className="text-[10px] text-slate-400 font-bold block mb-1">
+                  {casterGame === 'lol' ? 'CS (Minyon)' : 'HS %'}
+                </label>
+                {casterGame === 'lol' ? (
+                  <input type="number" min="0" max="600" value={casterCs} onChange={(e) => setCasterCs(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#090B0E] border border-white/10 text-xs text-white" />
+                ) : (
+                  <input type="number" min="0" max="100" value={casterHs} onChange={(e) => setCasterHs(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#090B0E] border border-white/10 text-xs text-white" />
+                )}
               </div>
             </div>
 
@@ -533,32 +1056,57 @@ export default function ProLabView({
               </div>
               <h3 className="text-xl font-black text-white leading-snug">{casterOutput.headline}</h3>
               <div className="p-4 rounded-xl bg-[#090B0E]/90 border border-white/10 text-sm text-slate-200 leading-relaxed italic">
-                &ldquo;{casterOutput.script}&rdquo;
+                {aiGenBusy ? (
+                  <span className="text-cyan-300 animate-pulse not-italic text-xs font-bold">
+                    ✨ Gemini gerçek maç skorunu analiz edip yorumunu yazıyor...
+                  </span>
+                ) : (
+                  <>&ldquo;{casterOutput.script}&rdquo;</>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={handleSpeakCaster}
-                className={`px-4 py-2.5 rounded-lg text-xs font-black flex items-center gap-2 transition cursor-pointer ${
-                  isSpeaking
-                    ? 'bg-amber-500 text-black'
-                    : 'bg-[#E63946] hover:bg-[#CF2E3B] text-white'
-                }`}
-              >
-                {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                <span>{isSpeaking ? 'Sesi Durdur' : '🎙️ Sesli Dinle (Türkçe)'}</span>
-              </button>
+            <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={casterVoice}
+                  onChange={(e) => {
+                    setCasterVoice(e.target.value);
+                    try { localStorage.setItem('wingman_prolab_voice', e.target.value); } catch (_) {}
+                  }}
+                  className="px-3 py-2 rounded-lg bg-[#090B0E] border border-white/15 text-xs font-bold text-slate-200"
+                  title="Gemini Stüdyo Sesi Seç"
+                >
+                  {PROLAB_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>{v.label}</option>
+                  ))}
+                </select>
 
-              <button
-                type="button"
-                onClick={handleCopyCaster}
-                className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-2 transition cursor-pointer"
-              >
-                {copiedCaster ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedCaster ? 'Discord / Reels İçin Kopyalandı!' : 'Paylaşılabilir Metni Kopyala'}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleSpeakCaster}
+                  className={`px-4 py-2 rounded-lg text-xs font-black flex items-center gap-2 transition cursor-pointer ${
+                    isSpeaking
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-[#E63946] hover:bg-[#CF2E3B] text-white'
+                  }`}
+                >
+                  {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  <span>{isSpeaking ? 'Sesi Durdur' : '🎙️ Stüdyo Sesiyle Dinle (Gemini)'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyCaster}
+                  className="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-2 transition cursor-pointer"
+                >
+                  {copiedCaster ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedCaster ? 'Kopyalandı!' : 'Paylaş'}</span>
+                </button>
+              </div>
+              {casterVoiceStatus && (
+                <div className="text-[11px] font-semibold text-cyan-300">{casterVoiceStatus}</div>
+              )}
             </div>
           </div>
         </div>

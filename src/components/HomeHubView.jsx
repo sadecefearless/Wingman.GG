@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CommunityPollCard from './CommunityPollCard';
 import {
   Search,
   Crown,
@@ -401,6 +402,9 @@ export default function HomeHubView({
             ))}
           </div>
         </section>
+
+        {/* Weekly Live Community Poll */}
+        <CommunityPollCard />
 
         {/* Compact Upcoming Games Strip */}
         <section className="space-y-2.5">

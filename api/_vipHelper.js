@@ -205,6 +205,24 @@ export async function upsertGoogleAccount({
   return record;
 }
 
+export async function revokeGoogleAccount(email = '') {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return null;
+  const now = Date.now();
+  const record = {
+    email: cleanEmail,
+    plan: 'free',
+    tierLabel: 'Ücretsiz Hesap',
+    expiresAt: 0,
+    orders: [],
+    revokedAt: now,
+    updatedAt: now
+  };
+  await redisSetJson(`wingman:account:${cleanEmail}`, record);
+  await redisSetJson(`wingman:orders:email:${cleanEmail}`, []);
+  return record;
+}
+
 export async function recordPaidVipOrder({
   orderId = '',
   paymentId = '',

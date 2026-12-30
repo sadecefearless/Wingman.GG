@@ -131,7 +131,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate');
 
   const env = process.env;
-  const latestVersion = (env.APP_LATEST_VERSION || '1.0.0').trim();
+  const latestVersion = (env.APP_LATEST_VERSION || '2.0.0').trim();
 
   if (req.query?.health === '1') {
     const redisCfg = getRedisConfig(env);
@@ -183,6 +183,6 @@ export default async function handler(req, res) {
     ok: true,
     version: latestVersion,
     downloadUrl,
-    releaseNotes: 'WINGMAN.GG v1.0.0 — Global Esports Analytics, Canlı Web/Desktop Otomatik Senkronizasyon, LoL LCU Companion, Alt+B Overlay ve AI Koç.'
+    releaseNotes: 'WINGMAN.GG v2.0.0 — 27 Araçlı Pro Lab, Profil Çerçeveleri Stüdyosu, 5 Temalı OBS/Kick/Twitch Overlay, Sesli AI Spiker & Roast, 5v5 Özel Lig, Turnuva Ağacı ve Mobil PWA.'
   });
 }

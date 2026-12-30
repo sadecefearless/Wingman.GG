@@ -4,6 +4,8 @@ import Sidebar from './components/Sidebar';
 import MobileBottomNav from './components/MobileBottomNav';
 import HomeHubView from './components/HomeHubView';
 import ErrorBoundary from './components/ErrorBoundary';
+import PwaInstallBanner from './components/PwaInstallBanner';
+import LiveAnnouncementAndFeedback from './components/LiveAnnouncementAndFeedback';
 
 const ValorantTracker = lazy(() => import('./components/ValorantTracker'));
 const LolTracker = lazy(() => import('./components/LolTracker'));
@@ -705,10 +707,13 @@ export default function App() {
               <ProLabView
                 initialTab={proLabTab}
                 license={license}
-                valProfile={valData}
-                lolProfile={lolData}
+                valProfile={valPlayer}
+                lolProfile={lolPlayer}
+                lolLcuStatus={lolLcuStatus}
+                valClientLive={valClientLive}
                 theme={theme}
                 onChangeTheme={setTheme}
+                lang={lang}
                 onOpenPremium={() => setActiveView('premium')}
               />
             </Suspense>
@@ -893,6 +898,12 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {/* Mobile & Desktop PWA 1-Tap Install Banner */}
+      <PwaInstallBanner lang={lang} />
+
+      {/* Live Admin Announcement Banner & User Feedback / Bug Report Button */}
+      <LiveAnnouncementAndFeedback license={license} lang={lang} />
 
       {/* Legal & Privacy Policy Modal (Play Store & App Store Ready) */}
       {legalModal.open && (
